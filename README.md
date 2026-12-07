@@ -1,1 +1,127 @@
-# zomato-order-intelligence-platform
+# OrderIQ — Zomato Order Intelligence Platform
+
+A reproducible, spec-driven machine-learning system for a food-delivery platform: delivery-time (ETA)
+regression, cancellation-risk classification with a neural challenger, customer segmentation, anomaly
+detection, a restaurant recommender, a guarded RAG support assistant, and a served, monitored,
+fairness-checked API. **All data is synthetic** (generator seed 2026); no real Zomato data or policy is used.
+
+> Status: Parts A–E are implemented against `specs/`. 172 of 173 tests pass; the remaining one checks the commit
+> history (12+ commits on 8+ different days in 1–20 Dec 2026) and can only pass as real commits accumulate.
+
+## How this project is run (spec-driven)
+
+1. **Spec** → `specs/<part>.v<N>.md` states requirements (`REQ-*`) and acceptance criteria.
+2. **Tests** → `tests/` encodes each requirement; they fail until the code exists.
+3. **Implement** → code in `src/`, `app/`, `guardrails/`, `mlops/`; scripts stay thin.
+4. **Verify** → real command output pasted into `docs/verification_log.md`.
+5. **Change** → never edit an implemented spec's meaning; add `v<N+1>` with "What changed / why", update `specs/CHANGELOG.md`.
+
+Rules for contributors and AI assistants live in [CLAUDE.md](CLAUDE.md).
+
+## Data protection and security
+
+- No secrets in git: only `.env.example` (placeholders). Copy to `.env` locally.
+- `src/security/redact.py` masks emails, 10-digit mobiles and 16-digit card numbers, masks sensitive keys, and
+  provides keyed HMAC pseudonyms (`PSEUDONYM_KEY`). Logs never contain request bodies or raw identifiers.
+- `scripts/check_repo_policy.py` blocks secrets, `.env`, notebooks, images/PDF/video, external links, models > 25 MB.
+- `bandit` (static analysis) and `pip-audit` (dependency CVEs) via `make security`; AST test forbids `eval`, `exec`, `shell=True`, `pickle.loads`.
+- Models load only from `models/`; never load a model file from an untrusted source.
+
+## Setup
+
+Stack: Python 3.12, CPU PyTorch, local open-source models (or deterministic stubs; see "Free-path choices").
+
+```bash
+make setup                       # creates .venv with Python 3.12 and installs requirements.txt
+cp .env.example .env             # then set PSEUDONYM_KEY to a random value
+```
+
+## Checks (run before every commit)
+
+```bash
+make test-foundation             # layout, redaction, repo policy, spec gate, static security
+make specs                       # spec headers, sections, every REQ referenced by a test
+make policy                      # secrets / banned files / links / model size
+make test                        # everything (Part tests are red until implemented)
+```
+
+## Reproduction commands (in order, from repository root)
+
+Each prints its key result in one line; reports are written to `reports/`.
+
+| # | Command | Prints |
+|---|---|---|
+| 1 | `python data/generate_data.py` | row counts, cancel rate 0.0653, sparsity ~0.918 |
+| 2 | `PYTHONPATH=. python scripts/partA_clean_and_audit.py` | cleaned rows 11,960; max NumPy/pandas diff |
+| 3 | `PYTHONPATH=. python scripts/partB_eta.py` | FINAL ETA test RMSE vs baseline |
+| 4 | `PYTHONPATH=. python scripts/partB_cancel.py` | best approach, threshold, cost per 1,000 orders |
+| 5 | `PYTHONPATH=. python scripts/partB_neural.py` | parameter counts, best epoch, comparison |
+| 6 | `PYTHONPATH=. python scripts/partC_intelligence.py` | chosen K, anomaly F1, recommender RMSE |
+| 7 | `PYTHONPATH=. python scripts/partD_build_index.py` | Chroma collection count 18 |
+| 8 | `PYTHONPATH=. python scripts/partD_assistant_eval.py` | triage accuracy, Hit@3/MRR, threshold |
+| 9 | `PYTHONPATH=. python scripts/partE_mlops.py` | gates, drift, fairness summary |
+| 10 | `PYTHONPATH=. python tests/api_checks.py` | all API assertions pass |
+
+Run the API: `PYTHONPATH=. .venv/bin/uvicorn app.main:app --port 8000` then open `/docs` locally.
+
+## Repository layout
+
+```
+README.md CLAUDE.md requirements.txt Dockerfile .dockerignore .gitignore .env.example Makefile pytest.ini
+specs/        versioned specs + CHANGELOG (source of truth)
+data/         generate_data.py, generated files, train/test splits, oos_questions.json
+src/          cleaning.py features.py ... security/redact.py
+scripts/      partA_*.py partB_*.py partC_*.py partD_*.py partE_*.py, check_specs.py, check_repo_policy.py
+reports/      partA_data_audit.md partB_*.md partC_customer_intelligence.md partD_support_assistant.md partE_*.md
+experiments/  experiment_log.csv
+models/       eta_pipeline.joblib cancel_pipeline.joblib cancel_threshold.json cancel_mlp.pt
+prompts/      triage_zero_shot.txt triage_few_shot.txt rag_answer.txt judge_rubric.txt
+app/          main.py (FastAPI)       guardrails/  input_guard.py output_guard.py
+mlops/        pipeline_gates.py monitoring.py drift.py
+tests/        pytest suite + api_checks.py       docs/  verification_log.md model cards decisions.md
+logs/ chroma_store/   gitignored runtime output
+```
+
+## Data dictionary
+
+**orders.csv** (raw, deliberately dirty)
+
+| Column | Meaning |
+|---|---|
+| order_id | identifier |
+| customer_id | joins to customers.csv |
+| restaurant_id | joins to restaurants.csv |
+| order_ts | order time, text in two formats (YYYY-MM-DD HH:MM and DD/MM/YYYY HH:MM) |
+| city | inconsistent case, stray spaces, "Bangalore" spelling |
+| items | number of items |
+| order_value_inr | basket value in INR; some rows text like `INR 1,240` |
+| distance_km | restaurant-to-customer distance |
+| prep_time_min | kitchen preparation time |
+| rider_load | orders already assigned to the rider |
+| weather | clear, rain, heavy_rain, or the text `NA` |
+| payment_mode | upi, card, cod, wallet |
+| promo_used | 0/1 |
+| delivery_time_min | target of Part B Stage 1 (ETA) |
+| cancelled | 0/1, target of Part B Stage 2 |
+| refund_issued | 0/1, recorded after the order outcome (leaky) |
+
+Other files:
+- `restaurants.csv`: restaurant_id, cuisine, rating, avg_prep_min, price_tier (1 to 3).
+- `customers.csv`: customer_id, city, monthly_orders, avg_order_value_inr, promo_share, late_night_share (three hidden segments, Part C).
+- `interactions.csv`: user_id, restaurant_id, rating (1 to 5); a separate rating panel, user_id is not customer_id.
+- `tickets.csv`: ticket_id, text, category (six categories).
+- `help_center.json`, `golden_set.json`: 18 policy documents (doc_id, text) and 16 questions with expected_doc_id.
+- `anomaly_truth.csv`: order_id of the 120 injected abnormal baskets; only for scoring detectors in Part C.
+
+## Free-path choices
+
+- **Language model:** deterministic stub (keyword/example-similarity triage, top retrieved policy text as the answer, overlap-based judge). Its keyword rules were written against the 30 known synthetic complaints, so triage accuracy there is not evidence about a real LLM.
+- **Embeddings:** hashed character n-gram vectors (384-d, normalised), a stand-in for all-MiniLM-L6-v2; labelled as such in the report.
+- **Re-ranker:** no cross-encoder available offline, so retriever (d) is identical to (c).
+- **Docker:** Dockerfile written; the image was not built here (see docs/verification_log.md).
+- **Stack:** Python 3.12, CPU PyTorch, versions pinned in requirements.txt (macOS arm64). On macOS, XGBoost needs the OpenMP runtime: `brew install libomp`, or point the XGBoost library's rpath at the libomp bundled with PyTorch.
+- **Regenerating docs:** `scripts/partE_mlops.py` rewrites docs/verification_log.md and docs/decisions.md; the pytest and audit sections at the end of the log are appended afterwards.
+
+## Submission
+
+One public repository, branch `main` only, text only (no notebooks, images, PDFs), no other links inside it.
