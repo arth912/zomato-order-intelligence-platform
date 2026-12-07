@@ -1,0 +1,19 @@
+# Python 3.11/3.12. CPU torch: pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
+# Re-pin from `pip freeze` after the first successful full install (record stack in README).
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+scikit-learn==1.9.1
+imbalanced-learn==0.14.2
+xgboost==3.4.1
+shap==0.54.1
+torch==2.15.0
+joblib==1.6.0
+fastapi==0.165.1
+uvicorn==0.55.0
+pydantic==2.14.4
+httpx==0.29.0
+chromadb==1.5.9
+pytest==9.2.0
+bandit==1.9.4
+pip-audit==2.10.1
