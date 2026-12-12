@@ -1,5 +1,5 @@
 # Part C: Customer intelligence — segmentation, anomaly detection, recommender (12 marks)
-Spec-ID: C-customer-intelligence        Version: 1        Status: Approved
+Spec-ID: C-customer-intelligence        Version: 1        Status: Verified
 Supersedes: none
 Brief: Part C (Stages 1–3)
 
