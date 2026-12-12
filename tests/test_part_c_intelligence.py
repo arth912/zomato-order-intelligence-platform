@@ -85,7 +85,8 @@ def test_anomaly_features_and_zero_items():  # REQ-C-5
 def test_detectors_fit_on_train_only():  # REQ-C-5 REQ-C-6
     an = require("src.anomaly")
     rng = np.random.default_rng(1)
-    tr = pd.DataFrame({"items": rng.integers(1, 7, 500), "order_value_inr": rng.normal(800, 200, 500)})
+    items = rng.integers(1, 7, 500)
+    tr = pd.DataFrame({"items": items, "order_value_inr": items * rng.normal(200, 30, 500)})
     tr.loc[:4, ["items", "order_value_inr"]] = [30, 30000]
     te = tr.copy(); te.loc[:, "order_value_inr"] = te.order_value_inr * 100  # all extreme
     rz = an.RobustZ().fit(tr)
