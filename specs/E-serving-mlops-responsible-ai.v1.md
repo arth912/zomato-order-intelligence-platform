@@ -1,5 +1,5 @@
 # Part E: Serving, MLOps and responsible AI — API, gates, monitoring, drift, fairness, Docker (16 marks)
-Spec-ID: E-serving-mlops-responsible-ai        Version: 1        Status: Draft
+Spec-ID: E-serving-mlops-responsible-ai        Version: 1        Status: Approved
 Supersedes: none
 Brief: Part E (serving, MLOps, responsible AI, packaging)
 
@@ -71,7 +71,7 @@ Stage 4 (packaging, reporting, submission):
 - REQ-E-16: The image is built and run here (Docker is available in the build environment): the container answers `/health` with 200 and `/predict` on 5 test rows within 1e-6 of in-process predictions; build output, image size and smoke output are pasted into `docs/verification_log.md`. The pytest version of this check is skipped when Docker is absent.
 - REQ-E-17: `scripts/partE_mlops.py` runs gates, promotion, API replay, monitoring, drift and fairness, writes `reports/partE_mlops_responsible_ai.md`, and prints one line `gates=<PASS|FAIL> | p95=<ms> | drift alerts=<k>/3 scenarios, S0 max PSI=<x> | max FPR gap=<g> (<attribute>)`; `PYTHONPATH=. python tests/api_checks.py` runs the API assertions without pytest and exits 0.
 - REQ-E-18: `scripts/check_submission.py` fails unless the history has ≥ 12 commits with messages of ≥ 5 words on ≥ 8 distinct days within 2026-12-01..2026-12-20, `main` is the only remote branch, and every "Implemented"/"Verified" claim in README matches the newest spec status; its logic is tested on a temporary git repository. The README status line is corrected to the real per-part state.
-Stage 5 (assistant endpoint — kept or removed when this spec is approved):
+Stage 5 (assistant endpoint, kept at approval; built after Part D is merged):
 - REQ-E-19: If Part D is merged first, `POST /assist` takes `{question}` (1–1,000 characters, unknown fields rejected), calls Part D's `answer()` behind its input and output guards, returns `{answer, doc_id, refused}`, and logs only what REQ-D-14 allows.
 
 ## Acceptance criteria
