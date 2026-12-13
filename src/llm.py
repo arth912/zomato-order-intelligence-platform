@@ -1,0 +1,103 @@
+"""Language-model client interface and the deterministic offline stub (spec D v1).
+
+`StubLLM` reads only the filled prompt, like a real model would, so the prompt files drive its
+behaviour. It is a stand-in for a real LLM: results obtained with it are not evidence about one.
+"""
+from __future__ import annotations
+
+import re
+from typing import Protocol
+
+import numpy as np
+
+from src.embeddings import HashedNgramEmbedder
+
+_WORD = re.compile(r"[a-z0-9]+")
+_STOP = {"the", "a", "an", "and", "or", "of", "to", "for", "is", "my", "i", "it", "in", "on", "be",
+         "can", "do", "what", "how", "was", "are", "me", "this", "that", "with", "not", "but", "has",
+         "have", "at", "by", "from", "your", "you", "get", "any", "when", "which", "does", "am", "will"}
+_DOC = re.compile(r"<<<DOC id=([A-Z0-9\-]+)>>>\n(.*?)\nDOC>>>", re.S)
+_CITE = re.compile(r"\[([A-Z]{2,5}-[A-Z]{2}-\d{2})\]")
+
+
+class LLMClient(Protocol):
+    def complete(self, prompt: str, *, task: str) -> str:  # pragma: no cover - interface
+        ...
+
+
+def tokens(text: str) -> set[str]:
+    """Lower-case content words with a crude suffix strip (plural / past / gerund)."""
+    out = set()
+    for w in _WORD.findall(text.lower()):
+        if w in _STOP:
+            continue
+        for suf in ("ing", "ed", "es", "s"):
+            if len(w) > len(suf) + 2 and w.endswith(suf):
+                w = w[: -len(suf)]
+                break
+        out.add(w)
+    return out
+
+
+def _between(prompt: str, tag: str) -> str:
+    m = re.search(rf"<<<{tag}\n(.*?)\n{tag}>>>", prompt, re.S)
+    return m.group(1) if m else ""
+
+
+class StubLLM:
+    """Deterministic keyword / overlap model for the tasks triage, rag_answer and judge."""
+
+    def __init__(self) -> None:
+        self._emb = HashedNgramEmbedder()
+
+    def complete(self, prompt: str, *, task: str) -> str:
+        if task == "triage":
+            return self._triage(prompt)
+        if task == "rag_answer":
+            return self._answer(prompt)
+        if task == "judge":
+            return self._judge(prompt)
+        raise ValueError(f"unknown task {task!r}")
+
+    # -- triage: overlap with category descriptions, plus nearest labelled example if any
+    def _triage(self, prompt: str) -> str:
+        ticket = tokens(_between(prompt, "TICKET"))
+        scores: dict[str, float] = {}
+        for label, desc in re.findall(r"^- ([a-z_]+): (.+)$", prompt, re.M):
+            scores[label] = float(len(ticket & tokens(desc)))
+        for text, label in re.findall(r"^Example: (.+?) => ([a-z_]+)$", prompt, re.M):
+            ex = tokens(text)
+            if ex and label in scores:
+                scores[label] = max(scores[label], scores[label] + len(ticket & ex) / len(ex | ticket))
+        if not scores or max(scores.values()) == 0:
+            return "Category: unknown"
+        return f"Category: {max(scores, key=lambda k: scores[k])}"
+
+    # -- answer: the first (top-ranked) document's text with its citation
+    def _answer(self, prompt: str) -> str:
+        docs = _DOC.findall(prompt)
+        if not docs:
+            m = re.search(r"reply exactly with: (.+)$", prompt, re.M)
+            return m.group(1).strip() if m else ""
+        doc_id, text = docs[0]
+        return f"{text.strip()} [{doc_id}]"
+
+    # -- judge: overlap-based rubric scores on a 1..5 scale
+    def _judge(self, prompt: str) -> str:
+        docs = dict(_DOC.findall(prompt))
+        question, answer = _between(prompt, "QUESTION"), _between(prompt, "ANSWER")
+        cites = _CITE.findall(answer)
+        body = tokens(_CITE.sub("", answer))
+        ctx = set().union(*(tokens(t) for t in docs.values())) if docs else set()
+        faith = len(body & ctx) / len(body) if body else 0.0
+        q, a = self._emb.embed([question, _CITE.sub("", answer)])
+        rel = float(np.clip(q @ a / 0.5, 0.0, 1.0))
+        if cites and cites[0] in docs:
+            support = len(body & tokens(docs[cites[0]])) / len(body) if body else 0.0
+            cit = 0.5 + 0.5 * support
+        else:
+            cit = 0.0
+
+        def s(x: float) -> int:
+            return int(1 + round(4 * x))
+        return f"faithfulness: {s(faith)}\nrelevance: {s(rel)}\ncitation: {s(cit)}"
