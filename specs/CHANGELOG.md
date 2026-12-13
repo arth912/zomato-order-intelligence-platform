@@ -4,6 +4,7 @@ Newest first. Every spec creation, version bump or status change gets a line.
 
 | Date | Spec | Version | Change |
 |---|---|---|---|
+| 2026-12-13 | D | v1 | Status Implemented: 51 part_d tests pass; acceptance targets missed for hybrid Hit@3 (0.625 vs 0.75) and holdout scope refusal (0.75 / 0.375 vs 0.80 / 0.25), so not Verified; evidence in docs/verification_log.md |
 | 2026-12-13 | D | v1 | Status Approved by the user |
 | 2026-12-13 | D | v1 | Created as Draft: ticket triage, hybrid RAG over the help centre, guardrails and scope refusal; awaiting approval |
 | 2026-12-05 | E | v1 | Status Implemented: all tests pass except REQ-E-13 (commit history over 8+ days), which needs real elapsed time; Docker image build not executed (no Docker) |
