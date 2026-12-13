@@ -100,16 +100,18 @@ def test_rag_prompt_rules():  # REQ-D-8
     assert ctx.startswith("<<<DOC id=ZPOL-RF-01") and ctx.rstrip().endswith("DOC>>>")
 
 
-def test_judge_scores_and_sanity_check(stack):  # REQ-D-9
-    r, rag, llm, hybrid, coll = stack
+def test_judge_scores_and_sanity_check():  # REQ-D-9
+    llm = require("src.llm").StubLLM()
     j = require("src.judge")
     text = {d["doc_id"]: d["text"] for d in DOCS}
     ids = [d["doc_id"] for d in DOCS]
     wins = 0
-    for i, g in enumerate(GOLDEN):
-        ctx = [(d, text[d]) for d, _ in hybrid.rank(g["question"])[:3]]
+    for g in GOLDEN:
+        # Reference-guided sanity check: the judge sees the expected document as context, so a
+        # wrong-document answer should lose on faithfulness and citation regardless of retrieval.
         good_id = g["expected_doc_id"]
         bad_id = ids[(ids.index(good_id) + 9) % len(ids)]
+        ctx = [(good_id, text[good_id])]
         good = j.judge(g["question"], f"{text[good_id]} [{good_id}]", ctx, llm)
         bad = j.judge(g["question"], f"{text[bad_id]} [{bad_id}]", ctx, llm)
         for s in (good, bad):
