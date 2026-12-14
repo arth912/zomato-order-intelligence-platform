@@ -1,6 +1,8 @@
-# Part D: Support assistant
+# Part D: Support assistant (stub)
 
-Spec: `specs/D-support-assistant.v1.md`. Reproduce: `PYTHONPATH=. python scripts/partD_build_index.py` then `PYTHONPATH=. python scripts/partD_assistant_eval.py`. Seed 42; everything runs offline.
+Backend: stub (keyword/overlap stub LLM, hashed character 3-5-gram embeddings (384-d)).
+
+Spec: `specs/D-support-assistant.v2.md`. Reproduce: `PYTHONPATH=. python scripts/partD_build_index.py --backend stub` then `PYTHONPATH=. python scripts/partD_assistant_eval.py --backend stub`. Seed 42.
 
 ## Free-path disclaimer
 
@@ -167,4 +169,4 @@ Output guard cases:
 - 16 golden and 16 OOS questions are too few for stable estimates; one question moves Hit@3 by 0.0625.
 - Hashed n-gram embeddings capture spelling, not meaning; paraphrases such as 'delivery partner' vs 'rider' are missed.
 - The injection filter is pattern-based and will miss novel phrasings; it is a first layer, not a guarantee.
-- No real LLM, re-ranker or multi-turn memory was evaluated.
+- No real LLM, re-ranker or multi-turn memory was evaluated in this report; see the qwen report.

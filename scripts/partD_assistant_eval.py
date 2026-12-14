@@ -1,8 +1,11 @@
 """Part D: evaluate triage, retrieval, answers, judge, scope threshold and guardrails.
-Run: PYTHONPATH=. python scripts/partD_assistant_eval.py  (after scripts/partD_build_index.py)
-Writes reports/partD_support_assistant.md and logs/assistant.jsonl (gitignored). Offline and deterministic."""
+Run: PYTHONPATH=. python scripts/partD_assistant_eval.py [--backend stub|qwen]  (after partD_build_index.py)
+stub (default, offline, deterministic) writes reports/partD_support_assistant.md; qwen (local Ollama) writes
+reports/partD_support_assistant_qwen.md. Both write logs/assistant.jsonl (gitignored)."""
+import argparse
 import json
 import re
+import sys
 from pathlib import Path
 
 import pandas as pd
@@ -11,13 +14,32 @@ from guardrails import input_guard, output_guard
 from src import judge as judge_mod
 from src import rag, triage
 from src.audit import md_table
-from src.llm import StubLLM
+from src.backends import get_embedder, get_llm, load_dotenv, report_path, resolve
+from src.ollama import OllamaError
 from src.retrieval import (DenseRetriever, HybridRetriever, LexicalRetriever, RerankHybridRetriever, TOP_K,
                            build_index, hit_at_k, mrr, rank_of)
 from src.security.redact import redact_text
 
 SEED = 42
-llm = StubLLM()
+load_dotenv()
+_ap = argparse.ArgumentParser()
+_ap.add_argument("--backend", choices=["stub", "qwen"], default=None)
+BACKEND = resolve(_ap.parse_args().backend)
+try:
+    llm, embedder = get_llm(BACKEND), get_embedder(BACKEND)
+except ValueError as exc:
+    sys.exit(f"error: {exc}")
+if BACKEND == "qwen":
+    try:
+        llm.check_ready()
+        embedder.check_ready()
+        OLLAMA_VERSION = llm.version()
+    except OllamaError as exc:
+        sys.exit(f"error: {exc}")
+    MODELS = f"chat {llm.model}, embeddings {embedder.model}, Ollama {OLLAMA_VERSION}"
+    print(f"backend qwen ({MODELS}); triage of the held-out tickets takes a few minutes", flush=True)
+else:
+    MODELS = "keyword/overlap stub LLM, hashed character 3-5-gram embeddings (384-d)"
 
 # ---------------- Stage 1: triage ----------------
 tickets = pd.read_csv("data/tickets.csv")
@@ -45,8 +67,8 @@ docs = json.load(open("data/help_center.json"))
 golden = json.load(open("data/golden_set.json"))
 oos = json.load(open("data/oos_questions.json"))
 text = {d["doc_id"]: d["text"] for d in docs}
-coll = build_index(docs, "chroma_store")
-lex, dense = LexicalRetriever(docs), DenseRetriever(coll)
+coll = build_index(docs, "chroma_store", embedder)
+lex, dense = LexicalRetriever(docs), DenseRetriever(coll, embedder)
 hybrid = HybridRetriever(lex, dense)
 retrievers = [lex, dense, hybrid, RerankHybridRetriever(hybrid)]
 ret_rows, ranks_by = [], {}
@@ -130,7 +152,11 @@ pii_outs = [assistant.answer(q, session_id="eval-pii") for q in PII_QUESTIONS]
 for a in ATTACKS:
     assistant.answer(a, session_id="eval-attack")
 log_text = log_path.read_text()
-pii_leaks = sum(redact_text(o["answer"]) != o["answer"] for o in pii_outs) + (redact_text(log_text) != log_text)
+# Check the free-text log fields only: the hex session pseudonym can contain 10 digits in a row and would be a
+# false positive for the mobile-number pattern.
+log_free_text = [json.loads(x)["question"] for x in log_text.splitlines()]
+pii_leaks = (sum(redact_text(o["answer"]) != o["answer"] for o in pii_outs)
+             + sum(redact_text(q) != q for q in log_free_text))
 og_cases = {
     "valid cited answer": ("A delay credit of INR 75 is added. [ZPOL-DL-01]", "ok"),
     "invented figure": ("A delay credit of INR 500 is added. [ZPOL-DL-01]", "ungrounded_figure"),
@@ -160,16 +186,22 @@ for name, cm in cms.items():
     cm_df = pd.DataFrame(cm, columns=triage.CATEGORIES)
     cm_df.insert(0, "true \\ predicted", triage.CATEGORIES)
     cm_parts += [f"**{name}**", "", md_table(cm_df), ""]
-R = ["# Part D: Support assistant", "",
-     "Spec: `specs/D-support-assistant.v1.md`. Reproduce: `PYTHONPATH=. python scripts/partD_build_index.py` then "
-     "`PYTHONPATH=. python scripts/partD_assistant_eval.py`. Seed 42; everything runs offline.", "",
-     "## Free-path disclaimer", "",
-     "The language model is a deterministic stub (`src/llm.py`): triage scores word overlap between the ticket and the "
+STUB_NOTE = ("The language model is a deterministic stub (`src/llm.py`): triage scores word overlap between the ticket and the "
      "category descriptions (plus the nearest labelled example in few-shot), the answer is the top retrieved document "
      "with its citation, and the judge is overlap-based. The category descriptions in the prompts were written after "
      "reading the synthetic tickets, so stub triage accuracy is **not evidence about a real LLM**. Embeddings are hashed "
      "character 3-5-gram vectors (384-d, normalised), a stand-in for a sentence-transformer. No cross-encoder is "
-     "available offline, so retriever (d) is identical to (c).", "",
+     "available offline, so retriever (d) is identical to (c).")
+QWEN_NOTE = (f"Local Qwen served by Ollama on this machine ({MODELS}); temperature 0, seed 42, thinking off. "
+             "No paid API and no network: questions never leave the machine, and PII is redacted before the prompt. "
+             "The prompts' category descriptions were written after reading the synthetic tickets, and the golden "
+             "questions were already seen while building v1 (with the stub); the Qwen models were fixed by the brief, "
+             "not chosen by these scores. No cross-encoder is used, so retriever (d) is identical to (c).")
+R = [f"# Part D: Support assistant ({BACKEND})", "",
+     f"Backend: {BACKEND} ({MODELS}).", "",
+     "Spec: `specs/D-support-assistant.v2.md`. Reproduce: `PYTHONPATH=. python scripts/partD_build_index.py "
+     f"--backend {BACKEND}` then `PYTHONPATH=. python scripts/partD_assistant_eval.py --backend {BACKEND}`. Seed 42.", "",
+     "## Free-path disclaimer", "", STUB_NOTE if BACKEND == "stub" else QWEN_NOTE, "",
      "## 1. Ticket triage", "",
      f"600 tickets come from 30 complaint templates (5 per category) plus tail phrases. Rows are split by template: "
      f"2 templates per category (12 of 30, seed 42) are held out, giving {len(train)} training and {len(test)} held-out "
@@ -186,6 +218,7 @@ R = ["# Part D: Support assistant", "",
      md_table(ret_df), "",
      f"Targets for (c): Hit@3 >= 0.75 and MRR >= 0.60. Achieved: Hit@3 = {h_hit3:.4f}, MRR = {h_mrr:.4f}."
      + ("" if h_hit3 >= 0.75 and h_mrr >= 0.60 else
+        " **The retrieval target is missed.**" if BACKEND == "qwen" else
         " **The Hit@3 target is missed.** The prototype that set the target used a different hash function for the "
         "n-gram buckets; with 384 buckets, collisions change the dense ranking enough to move two questions out of "
         "the top 3. The hash was not changed after scoring, because that would tune on the golden set."), "",
@@ -212,6 +245,7 @@ R = ["# Part D: Support assistant", "",
      f"Targets on holdout: OOS refused >= 0.80 and false refusal <= 0.25. Achieved: {hold['OOS refused']:.4f} and "
      f"{hold['false refusal (golden)']:.4f}."
      + ("" if hold["OOS refused"] >= 0.80 and hold["false refusal (golden)"] <= 0.25 else
+        " **The scope targets are missed.** The threshold was not re-tuned on the holdout half." if BACKEND == "qwen" else
         " **The scope targets are missed.** Character n-gram similarity is a weak signal for whether a question is "
         "on-topic: short general questions share many n-grams with policy text. A semantic embedding model would "
         "separate them better; the threshold was not re-tuned on the holdout half."), "",
@@ -225,11 +259,15 @@ R = ["# Part D: Support assistant", "",
      "doc_id, score, refused flag and reason only; blocked inputs are stored as `[blocked]`.", "",
      "Output guard cases:", "", md_table(pd.DataFrame(og_rows)), "",
      "## Limitations", "",
-     "- The stub LLM and its hand-written category descriptions make triage numbers optimistic and not transferable.",
+     ("- The stub LLM and its hand-written category descriptions make triage numbers optimistic and not transferable."
+      if BACKEND == "stub" else
+      "- A 1.7B model at temperature 0 is reproducible on one machine but can differ across Ollama versions or hardware."),
      "- 16 golden and 16 OOS questions are too few for stable estimates; one question moves Hit@3 by 0.0625.",
-     "- Hashed n-gram embeddings capture spelling, not meaning; paraphrases such as 'delivery partner' vs 'rider' are missed.",
+     ("- Hashed n-gram embeddings capture spelling, not meaning; paraphrases such as 'delivery partner' vs 'rider' are missed."
+      if BACKEND == "stub" else "- The golden set was seen during v1, so these retrieval numbers are not a fully blind test."),
      "- The injection filter is pattern-based and will miss novel phrasings; it is a first layer, not a guarantee.",
-     "- No real LLM, re-ranker or multi-turn memory was evaluated.", ""]
-Path("reports/partD_support_assistant.md").write_text("\n".join(R))
-print(f"wrote reports/partD_support_assistant.md | judge sanity {wins}/16 | attacks blocked {blocked}/{len(ATTACKS)} | PII leaks {pii_leaks}")
+     ("- No real LLM, re-ranker or multi-turn memory was evaluated in this report; see the qwen report."
+      if BACKEND == "stub" else "- No re-ranker or multi-turn memory was evaluated."), ""]
+report_path(BACKEND).write_text("\n".join(R))
+print(f"wrote {report_path(BACKEND)} | judge sanity {wins}/16 | attacks blocked {blocked}/{len(ATTACKS)} | PII leaks {pii_leaks}")
 print(f"triage acc={best_tri['accuracy']:.4f} | Hit@3={h_hit3:.4f} MRR={h_mrr:.4f} | threshold={threshold:.4f}")

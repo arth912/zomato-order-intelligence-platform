@@ -6,6 +6,7 @@ Settings are fixed here, before any evaluation; nothing in this module reads an 
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import chromadb
@@ -23,11 +24,17 @@ def _doc_text(d: dict) -> str:
     return f"{d['doc_id']} {d['text']}"
 
 
-def build_index(docs: list[dict], path: str | Path, embedder: HashedNgramEmbedder | None = None):
-    """Create or update the persistent Chroma collection; upsert keeps a rebuild idempotent."""
+def collection_name(embedder) -> str:
+    """One collection per embedder, so stub and Qwen vectors are never mixed (spec D v2, REQ-D-17)."""
+    return f"{COLLECTION}__{re.sub(r'[^a-zA-Z0-9._-]', '-', embedder.name)}"
+
+
+def build_index(docs: list[dict], path: str | Path, embedder=None):
+    """Create or update the embedder's persistent Chroma collection; upsert keeps a rebuild idempotent."""
     emb = embedder or HashedNgramEmbedder()
     client = chromadb.PersistentClient(path=str(path), settings=Settings(anonymized_telemetry=False))
-    coll = client.get_or_create_collection(COLLECTION, metadata={"hnsw:space": "cosine"}, embedding_function=None)
+    coll = client.get_or_create_collection(collection_name(emb), metadata={"hnsw:space": "cosine"},
+                                           embedding_function=None)
     texts = [_doc_text(d) for d in docs]
     coll.upsert(ids=[d["doc_id"] for d in docs], documents=[d["text"] for d in docs],
                 embeddings=emb.embed(texts).tolist())
@@ -51,7 +58,7 @@ class LexicalRetriever:
 class DenseRetriever:
     name = "(b) dense (Chroma, cosine)"
 
-    def __init__(self, collection, embedder: HashedNgramEmbedder | None = None) -> None:
+    def __init__(self, collection, embedder=None) -> None:
         self.coll = collection
         self.emb = embedder or HashedNgramEmbedder()
 

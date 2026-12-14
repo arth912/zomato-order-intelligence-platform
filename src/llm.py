@@ -5,11 +5,14 @@ behaviour. It is a stand-in for a real LLM: results obtained with it are not evi
 """
 from __future__ import annotations
 
+import os
 import re
 from typing import Protocol
 
+import httpx
 import numpy as np
 
+from src import ollama
 from src.embeddings import HashedNgramEmbedder
 
 _WORD = re.compile(r"[a-z0-9]+")
@@ -18,6 +21,8 @@ _STOP = {"the", "a", "an", "and", "or", "of", "to", "for", "is", "my", "i", "it"
          "have", "at", "by", "from", "your", "you", "get", "any", "when", "which", "does", "am", "will"}
 _DOC = re.compile(r"<<<DOC id=([A-Z0-9\-]+)>>>\n(.*?)\nDOC>>>", re.S)
 _CITE = re.compile(r"\[([A-Z]{2,5}-[A-Z]{2}-\d{2})\]")
+_THINK = re.compile(r"<think>.*?</think>", re.S | re.I)
+SEED = 42
 
 
 class LLMClient(Protocol):
@@ -101,3 +106,29 @@ class StubLLM:
         def s(x: float) -> int:
             return int(1 + round(4 * x))
         return f"faithfulness: {s(faith)}\nrelevance: {s(rel)}\ncitation: {s(cit)}"
+
+
+def strip_think(text: str) -> str:
+    """Remove any reasoning block a Qwen model may emit before its answer."""
+    return _THINK.sub("", text).strip()
+
+
+class OllamaLLM:
+    """Local Qwen chat model served by Ollama (spec D v2, REQ-D-16). Output is untrusted text."""
+
+    def __init__(self, model: str | None = None, base_url: str | None = None, timeout: float | None = None,
+                 transport: httpx.BaseTransport | None = None) -> None:
+        self.model = model or os.environ.get("OLLAMA_MODEL", "qwen3:1.7b")
+        self.client = ollama.make_client(base_url, timeout, transport)
+
+    def check_ready(self) -> None:
+        ollama.ensure_model(self.client, self.model)
+
+    def version(self) -> str:
+        return ollama.version(self.client)
+
+    def complete(self, prompt: str, *, task: str) -> str:
+        body = {"model": self.model, "messages": [{"role": "user", "content": prompt}], "stream": False,
+                "think": False, "options": {"temperature": 0, "seed": SEED}}
+        data = ollama.request(self.client, "POST", "/api/chat", model=self.model, json=body)
+        return strip_think(str(data.get("message", {}).get("content", "")))
