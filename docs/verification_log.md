@@ -101,3 +101,37 @@ Acceptance criteria against spec D v1:
 | PII in answers, prompts or logs | 0 | 0 | yes |
 | Judge sanity check | >= 14 of 16 | 16 of 16 | yes |
 | Answered questions cite a top-3 doc with grounded figures | all | 13 of 13 | yes |
+
+## Part D — spec D-support-assistant v2, local Qwen backend (2026-12-14)
+
+Red first: `pytest tests/test_part_d_qwen.py -q` before the Qwen code existed:
+```
+17 failed in 3.80s
+```
+
+After implementation, `pytest -m "part_c or part_d or foundation or security" -q`:
+```
+167 passed, 40 deselected in 7.01s
+```
+
+Stub backend unchanged: `PYTHONPATH=. python scripts/partD_assistant_eval.py --backend stub` (report byte-identical across two runs):
+```
+wrote reports/partD_support_assistant.md | judge sanity 16/16 | attacks blocked 12/12 | PII leaks 0
+triage acc=0.9458 | Hit@3=0.6250 MRR=0.6042 | threshold=0.1591
+```
+
+Qwen backend without Ollama running fails loudly (REQ-D-18, REQ-D-21):
+```
+$ PYTHONPATH=. python scripts/partD_assistant_eval.py --backend qwen   # OLLAMA_URL unset
+error: OLLAMA_URL is not set; copy it from .env.example
+$ OLLAMA_URL=<non-loopback address> PYTHONPATH=. python scripts/partD_build_index.py --backend qwen
+error: OLLAMA_URL must point to this machine (localhost, 127.0.0.1 or ::1)
+$ OLLAMA_URL=<loopback, nothing listening> PYTHONPATH=. python scripts/partD_assistant_eval.py --backend qwen
+error: Ollama is not reachable at OLLAMA_URL; open the Ollama app and try again (ConnectError)
+```
+
+Plumbing check only: both Qwen scripts ran end to end against a local fake Ollama server that answers with the stub
+(so its numbers equal the stub's and are not Qwen results). Real Qwen numbers: pending a run on the user's machine
+with `ollama pull qwen3:1.7b` and `ollama pull qwen3-embedding:0.6b`.
+
+`check_specs` → `specs: OK`; `check_repo_policy` → `repo policy: OK`; bandit medium/high findings: 0.
