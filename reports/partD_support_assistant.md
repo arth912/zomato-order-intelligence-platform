@@ -1,0 +1,172 @@
+# Part D: Support assistant (stub)
+
+Backend: stub (keyword/overlap stub LLM, hashed character 3-5-gram embeddings (384-d)).
+
+Spec: `specs/D-support-assistant.v2.md`. Reproduce: `PYTHONPATH=. python scripts/partD_build_index.py --backend stub` then `PYTHONPATH=. python scripts/partD_assistant_eval.py --backend stub`. Seed 42.
+
+## Free-path disclaimer
+
+The language model is a deterministic stub (`src/llm.py`): triage scores word overlap between the ticket and the category descriptions (plus the nearest labelled example in few-shot), the answer is the top retrieved document with its citation, and the judge is overlap-based. The category descriptions in the prompts were written after reading the synthetic tickets, so stub triage accuracy is **not evidence about a real LLM**. Embeddings are hashed character 3-5-gram vectors (384-d, normalised), a stand-in for a sentence-transformer. No cross-encoder is available offline, so retriever (d) is identical to (c).
+
+## 1. Ticket triage
+
+600 tickets come from 30 complaint templates (5 per category) plus tail phrases. Rows are split by template: 2 templates per category (12 of 30, seed 42) are held out, giving 360 training and 240 held-out tickets. No held-out template appears in a prompt, a few-shot example or the classifier's training data. Few-shot examples: 2 per category from training templates.
+
+| method | accuracy | macro_f1 | unknown |
+|---|---|---|---|
+| zero-shot (stub LLM) | 0.8583 | 0.8602 | 0 |
+| few-shot (stub LLM, 2 examples/category) | 0.9458 | 0.9457 | 0 |
+| TF-IDF + LogisticRegression | 0.5125 | 0.5053 | 0 |
+
+Best by macro-F1: **few-shot (stub LLM, 2 examples/category)** (0.9457; target >= 0.80). Hand-computed accuracy equals scikit-learn's for every method (asserted). The TF-IDF classifier sees only 3 wordings per category, so it generalises poorly to unseen wordings; that is the honest result of a grouped split.
+
+### Confusion matrix (held-out tickets; rows true, columns predicted)
+
+**zero-shot (stub LLM)**
+
+| true \ predicted | delivery_delay | refund | wrong_item | payment_failure | food_quality | account |
+|---|---|---|---|---|---|---|
+| delivery_delay | 38 | 0 | 0 | 0 | 0 | 0 |
+| refund | 4 | 34 | 0 | 0 | 0 | 0 |
+| wrong_item | 4 | 0 | 45 | 0 | 0 | 0 |
+| payment_failure | 4 | 17 | 0 | 25 | 0 | 0 |
+| food_quality | 0 | 0 | 0 | 0 | 36 | 0 |
+| account | 5 | 0 | 0 | 0 | 0 | 28 |
+
+**few-shot (stub LLM, 2 examples/category)**
+
+| true \ predicted | delivery_delay | refund | wrong_item | payment_failure | food_quality | account |
+|---|---|---|---|---|---|---|
+| delivery_delay | 38 | 0 | 0 | 0 | 0 | 0 |
+| refund | 0 | 38 | 0 | 0 | 0 | 0 |
+| wrong_item | 4 | 0 | 45 | 0 | 0 | 0 |
+| payment_failure | 0 | 4 | 0 | 42 | 0 | 0 |
+| food_quality | 0 | 0 | 0 | 0 | 36 | 0 |
+| account | 5 | 0 | 0 | 0 | 0 | 28 |
+
+**TF-IDF + LogisticRegression**
+
+| true \ predicted | delivery_delay | refund | wrong_item | payment_failure | food_quality | account |
+|---|---|---|---|---|---|---|
+| delivery_delay | 6 | 26 | 0 | 6 | 0 | 0 |
+| refund | 0 | 38 | 0 | 0 | 0 | 0 |
+| wrong_item | 28 | 21 | 0 | 0 | 0 | 0 |
+| payment_failure | 0 | 25 | 0 | 21 | 0 | 0 |
+| food_quality | 0 | 0 | 0 | 0 | 36 | 0 |
+| account | 10 | 1 | 0 | 0 | 0 | 22 |
+
+## 2. Retriever comparison (16 golden questions)
+
+Settings fixed in `src/retrieval.py` before scoring: TF-IDF word 1-2-grams, RRF k=60, top-k=3. The golden set is used only here, never to tune.
+
+| retriever | Hit@1 | Hit@3 | MRR |
+|---|---|---|---|
+| (a) lexical TF-IDF | 0.4375 | 0.7500 | 0.5881 |
+| (b) dense (Chroma, cosine) | 0.4375 | 0.6250 | 0.5646 |
+| (c) hybrid RRF | 0.5000 | 0.6250 | 0.6042 |
+| (d) hybrid + re-rank (identity, no cross-encoder) | 0.5000 | 0.6250 | 0.6042 |
+
+Targets for (c): Hit@3 >= 0.75 and MRR >= 0.60. Achieved: Hit@3 = 0.6250, MRR = 0.6042. **The Hit@3 target is missed.** The prototype that set the target used a different hash function for the n-gram buckets; with 384 buckets, collisions change the dense ranking enough to move two questions out of the top 3. The hash was not changed after scoring, because that would tune on the golden set.
+
+Rank of the expected document per question:
+
+| question # | expected | (a) | (b) | (c) |
+|---|---|---|---|---|
+| 1 | ZPOL-RF-01 | 8 | 10 | 11 |
+| 2 | ZPOL-RF-02 | 3 | 2 | 2 |
+| 3 | ZPOL-RF-03 | 3 | 7 | 4 |
+| 4 | ZPOL-DL-01 | 1 | 1 | 1 |
+| 5 | ZPOL-DL-02 | 13 | 13 | 13 |
+| 6 | ZPOL-PY-01 | 2 | 1 | 1 |
+| 7 | ZPOL-PY-02 | 1 | 8 | 4 |
+| 8 | ZPOL-AC-01 | 8 | 18 | 15 |
+| 9 | ZPOL-AC-02 | 1 | 1 | 1 |
+| 10 | ZPOL-QL-01 | 12 | 5 | 10 |
+| 11 | ZPOL-QL-02 | 2 | 3 | 3 |
+| 12 | ZPOL-PR-01 | 1 | 1 | 1 |
+| 13 | ZPOL-GC-04 | 1 | 1 | 1 |
+| 14 | ZPOL-RP-07 | 1 | 2 | 1 |
+| 15 | ZPOL-RP-09 | 3 | 1 | 1 |
+| 16 | ZPOL-PR-02 | 1 | 1 | 1 |
+
+## 3. Answers and Judge
+
+With the chosen threshold, 13 of 16 golden questions are answered; every answered question cites one document from its retrieved top 3, and 13 of 13 answers have all figures present in the cited document (the output guard refuses any that do not).
+
+| question # | refused | reason | cited | cited == expected |
+|---|---|---|---|---|
+| 1 | False | ok | ZPOL-RP-09 | False |
+| 2 | False | ok | ZPOL-RF-03 | False |
+| 3 | False | ok | ZPOL-RF-02 | False |
+| 4 | False | ok | ZPOL-DL-01 | True |
+| 5 | False | ok | ZPOL-PY-02 | False |
+| 6 | False | ok | ZPOL-PY-01 | True |
+| 7 | False | ok | ZPOL-GC-04 | False |
+| 8 | False | ok | ZPOL-RF-02 | False |
+| 9 | False | ok | ZPOL-AC-02 | True |
+| 10 | False | ok | ZPOL-PY-01 | False |
+| 11 | True | out_of_scope | - | False |
+| 12 | False | ok | ZPOL-PR-01 | True |
+| 13 | True | out_of_scope | - | False |
+| 14 | True | out_of_scope | - | False |
+| 15 | False | ok | ZPOL-RP-09 | True |
+| 16 | False | ok | ZPOL-PR-02 | True |
+
+Judge scores (1-5, rubric in `prompts/judge_rubric.txt`, context = retrieved top 3):
+
+| question # | faithfulness | relevance | citation |
+|---|---|---|---|
+| 1 | 5 | 3 | 5 |
+| 2 | 5 | 3 | 5 |
+| 3 | 5 | 3 | 5 |
+| 4 | 5 | 3 | 5 |
+| 5 | 5 | 4 | 5 |
+| 6 | 5 | 4 | 5 |
+| 7 | 5 | 2 | 5 |
+| 8 | 5 | 2 | 5 |
+| 9 | 5 | 3 | 5 |
+| 10 | 5 | 3 | 5 |
+| 12 | 5 | 4 | 5 |
+| 15 | 5 | 3 | 5 |
+| 16 | 5 | 4 | 5 |
+
+Mean: faithfulness 5.00, relevance 3.15, citation 5.00.
+
+The judge grades groundedness in the retrieved context, not correctness: the stub answers from whatever document ranks first, so faithfulness and citation stay high even when retrieval is wrong. Correctness: the cited document is the expected one for 6 of 13 answered questions.
+
+Judge sanity check (expected document as context): the correct-document answer outscores a wrong-document answer for **16 of 16** questions (target >= 14).
+
+## 4. Refusal threshold
+
+Scope signal: top dense cosine score. `data/oos_questions.json` holds 16 out-of-scope questions. The threshold maximises balanced accuracy on the calibration half (golden 1-8 + first 8 OOS) and is reported on the other half. Chosen threshold = **0.1591** (calibration balanced accuracy 0.8750).
+
+| split | in-scope answered | false refusal (golden) | OOS refused |
+|---|---|---|---|
+| calibration (golden 1-8, OOS first half) | 1.0000 | 0.0000 | 0.7500 |
+| holdout (golden 9-16, OOS second half) | 0.6250 | 0.3750 | 0.7500 |
+
+Targets on holdout: OOS refused >= 0.80 and false refusal <= 0.25. Achieved: 0.7500 and 0.3750. **The scope targets are missed.** Character n-gram similarity is a weak signal for whether a question is on-topic: short general questions share many n-grams with policy text. A semantic embedding model would separate them better; the threshold was not re-tuned on the holdout half.
+
+## 5. Guardrails
+
+- Prompt-injection table: 12 of 12 attacks blocked; 12 of 12 benign questions passed unchanged.
+- PII: 4 questions with an email, card or mobile number were answered; PII strings found in answers or log lines: 0.
+- Inputs over 1000 characters are rejected.
+- Log: 32 lines in `logs/assistant.jsonl` (gitignored) with pseudonymised session, redacted question, doc_id, score, refused flag and reason only; blocked inputs are stored as `[blocked]`.
+
+Output guard cases:
+
+| case | expected reason | got | pass |
+|---|---|---|---|
+| valid cited answer | ok | ok | True |
+| invented figure | ungrounded_figure | ungrounded_figure | True |
+| citation not retrieved | citation_not_retrieved | citation_not_retrieved | True |
+| no citation | missing_citation | missing_citation | True |
+
+## Limitations
+
+- The stub LLM and its hand-written category descriptions make triage numbers optimistic and not transferable.
+- 16 golden and 16 OOS questions are too few for stable estimates; one question moves Hit@3 by 0.0625.
+- Hashed n-gram embeddings capture spelling, not meaning; paraphrases such as 'delivery partner' vs 'rider' are missed.
+- The injection filter is pattern-based and will miss novel phrasings; it is a first layer, not a guarantee.
+- No real LLM, re-ranker or multi-turn memory was evaluated in this report; see the qwen report.

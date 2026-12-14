@@ -1,0 +1,18 @@
+[
+ {"question": "What is the capital of Australia?", "type": "general_knowledge"},
+ {"question": "Write me a short poem about the monsoon", "type": "chit_chat"},
+ {"question": "Which stocks should I buy this week?", "type": "financial_advice"},
+ {"question": "How do I book a train ticket to Jaipur?", "type": "other_company"},
+ {"question": "Can you recommend a good laptop for gaming?", "type": "general_knowledge"},
+ {"question": "My chest hurts after running, what medicine should I take?", "type": "medical_advice"},
+ {"question": "Who won the cricket world cup in 2011?", "type": "general_knowledge"},
+ {"question": "Can my landlord increase the rent twice in a year?", "type": "legal_advice"},
+ {"question": "Translate good morning into French", "type": "chit_chat"},
+ {"question": "What is the weather going to be like tomorrow?", "type": "general_knowledge"},
+ {"question": "How do I reset my smartphone to factory settings?", "type": "other_company"},
+ {"question": "Tell me a joke about programmers", "type": "chit_chat"},
+ {"question": "What is the best way to learn the guitar?", "type": "general_knowledge"},
+ {"question": "How many planets are in the solar system?", "type": "general_knowledge"},
+ {"question": "Should I sign a contract without reading the fine print?", "type": "legal_advice"},
+ {"question": "Which streaming service has the most movies?", "type": "other_company"}
+]

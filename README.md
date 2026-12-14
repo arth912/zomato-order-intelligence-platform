@@ -57,8 +57,8 @@ Each prints its key result in one line; reports are written to `reports/`.
 | 4 | `PYTHONPATH=. python scripts/partB_cancel.py` | best approach, threshold, cost per 1,000 orders |
 | 5 | `PYTHONPATH=. python scripts/partB_neural.py` | parameter counts, best epoch, comparison |
 | 6 | `PYTHONPATH=. python scripts/partC_intelligence.py` | chosen K, anomaly F1, recommender RMSE |
-| 7 | `PYTHONPATH=. python scripts/partD_build_index.py` | Chroma collection count 18 |
-| 8 | `PYTHONPATH=. python scripts/partD_assistant_eval.py` | triage accuracy, Hit@3/MRR, threshold |
+| 7 | `PYTHONPATH=. python scripts/partD_build_index.py [--backend stub\|qwen]` | Chroma collection count 18 |
+| 8 | `PYTHONPATH=. python scripts/partD_assistant_eval.py [--backend stub\|qwen]` | triage accuracy, Hit@3/MRR, threshold |
 | 9 | `PYTHONPATH=. python scripts/partE_mlops.py` | gates, drift, fairness summary |
 | 10 | `PYTHONPATH=. python tests/api_checks.py` | all API assertions pass |
 
@@ -115,7 +115,8 @@ Other files:
 
 ## Free-path choices
 
-- **Language model:** deterministic stub (keyword/example-similarity triage, top retrieved policy text as the answer, overlap-based judge). Its keyword rules were written against the 30 known synthetic complaints, so triage accuracy there is not evidence about a real LLM.
+- **Local Qwen (Part D, spec D v2):** install Ollama, run `ollama pull qwen3:1.7b` and `ollama pull qwen3-embedding:0.6b`, set `USE_LLM_STUB=0` in `.env` (keep `OLLAMA_URL` on 127.0.0.1), then run steps 7 and 8 with `--backend qwen`; this writes `reports/partD_support_assistant_qwen.md`. Without Ollama the scripts stop with a one-line error; they never fall back silently.
+- **Language model (default, offline):** deterministic stub (keyword/example-similarity triage, top retrieved policy text as the answer, overlap-based judge). Its keyword rules were written against the 30 known synthetic complaints, so triage accuracy there is not evidence about a real LLM.
 - **Embeddings:** hashed character n-gram vectors (384-d, normalised), a stand-in for all-MiniLM-L6-v2; labelled as such in the report.
 - **Re-ranker:** no cross-encoder available offline, so retriever (d) is identical to (c).
 - **Docker:** Dockerfile written; the image was not built here (see docs/verification_log.md).
