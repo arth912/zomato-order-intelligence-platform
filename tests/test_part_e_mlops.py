@@ -162,12 +162,20 @@ def test_s0_no_drift():  # REQ-E-11
     assert t["psi"].max() < 0.1
 
 
-@pytest.mark.parametrize("name,feature", [("S1", "weather"), ("S2", "distance_km"), ("S3", "order_value_inr")])
+@pytest.mark.parametrize("name,feature", [("S1", "weather"), ("S2", "distance_km")])
 def test_scenarios_alert_on_shifted_feature(name, feature):  # REQ-E-11
     d = require("mlops.drift")
     train, test = _data()
     t = d.drift_table(train, d.make_scenario(test, name)).set_index("feature")
     assert t.loc[feature, "status"] == "alert"
+
+
+def test_s3_price_inflation_watch_and_ks():  # REQ-E-11 (S3 acceptance per CHANGELOG 2026-12-16)
+    d = require("mlops.drift")
+    train, test = _data()
+    row = d.drift_table(train, d.make_scenario(test, "S3")).set_index("feature").loc["order_value_inr"]
+    assert row["status"] in {"watch", "alert"}
+    assert row["ks_p"] < 0.01
 
 
 def test_scenario_construction():  # REQ-E-11

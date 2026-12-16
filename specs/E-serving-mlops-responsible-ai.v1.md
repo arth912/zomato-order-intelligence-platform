@@ -77,7 +77,7 @@ Stage 5 (assistant endpoint, kept at approval; built after Part D is merged):
 ## Acceptance criteria
 - `PYTHONPATH=. python scripts/partE_mlops.py` runs offline end to end, writes the report and manifest, and prints the summary line; all gates pass on the committed Part B models.
 - API: all REQ-E-1..6 checks pass; p95 ≤ 150 ms (REQ-E-7).
-- Drift: S0 has no feature at or above 0.1 (prototype max PSI 0.003); S1, S2 and S3 each raise an `alert` on the shifted feature; S1 drift computed from the API log matches the data-frame PSI within 0.01.
+- Drift: S0 has no feature at or above 0.1 (prototype max PSI 0.003); S1 and S2 each raise an `alert` on the shifted feature; S3 reaches at least `watch` on order_value_inr and its KS p-value is below 0.01 (a uniform +25% moves PSI to only about 0.14; the report shows a price sweep); S1 drift computed from the API log matches the data-frame PSI within 0.01.
 - Fairness: every table in REQ-E-12 is reported with intervals, whatever the gaps are. The prototype already shows large gaps that the report must discuss rather than hide: flag rate by payment_mode 0.07 (wallet) to 0.37 (cash on delivery), FPR 0.05 to 0.31; recall by city 0.46 to 0.69; ETA RMSE Pune 6.3 min vs 5.3–5.5 elsewhere. The what-if (REQ-E-13) reports its cost honestly even if cost rises.
 - Docker: image builds, runs as non-root, smoke check passes; image size reported (target < 1 GB).
 - `pytest -m part_e` passes (Docker test skipped only where Docker is absent); `scripts/check_specs.py`, `scripts/check_repo_policy.py` and `bandit` pass; `scripts/check_submission.py` passes on `main` by 2026-12-20.

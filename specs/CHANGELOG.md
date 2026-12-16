@@ -4,6 +4,7 @@ Newest first. Every spec creation, version bump or status change gets a line.
 
 | Date | Spec | Version | Change |
 |---|---|---|---|
+| 2026-12-16 | E | v1 | Acceptance for drift scenario S3 changed by the user's decision (before Implemented): at least `watch` plus KS p < 0.01, instead of `alert`; a +25% price rise gives PSI 0.139 |
 | 2026-12-15 | E | v1 | Clarified REQ-E-2 while Approved (before implementation): body limit for `/predict/batch` is 64 KB, because 100 valid orders exceed 16 KB |
 | 2026-12-14 | D | v2 | Status Implemented: Qwen chat and embedding backends via Ollama with stub default; 68 part_d tests pass offline; Verified pending a real Qwen run on the user's machine |
 | 2026-12-14 | D | v2 | Status Approved by the user (Ollama, qwen3:1.7b and qwen3-embedding:0.6b) |
