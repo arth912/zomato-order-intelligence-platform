@@ -17,3 +17,10 @@ FINAL test RMSE 5.58 min, MAE 4.15, R2 0.857 (model: refit of lasso_grid on all 
 Least reliable for long distances and missing distance; no live traffic. Trained on 120 days of synthetic data.
 ## Ethical considerations
 No personal attributes are used. Over-optimistic ETAs erode trust; show a range for long distances.
+
+## Monitoring and fairness
+Served by the Part E API behind release gates (ETA RMSE must stay at or below 0.70 x the train-mean baseline).
+The prediction log feeds latency, input-missingness and PSI drift checks; the monsoon (S1) and long-haul (S2)
+scenarios are the main drift risks for this model. ETA error by city is reported there: Pune has the highest
+RMSE and a small positive bias (ETA slightly too long). Details and the retrain rule:
+`reports/partE_mlops_responsible_ai.md`.

@@ -1,0 +1,10 @@
+# Serving image subset of requirements.txt (same pins). Part E spec REQ-E-15.
+# Both served models are scikit-learn pipelines (Lasso, LogisticRegression): no xgboost or torch needed.
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+scikit-learn==1.9.1
+joblib==1.6.0
+fastapi==0.165.1
+uvicorn==0.55.0
+pydantic==2.14.4

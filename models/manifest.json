@@ -1,0 +1,50 @@
+{
+ "files": {
+  "eta_pipeline.joblib": "5e07c14dfc142f0fa567be9d14f34a760404664538ff110c8af33cec8e45e162",
+  "cancel_pipeline.joblib": "835312e87fef3c7be63826359599ec8b24a654289aa358786fa3cdec21e7c8ef",
+  "cancel_threshold.json": "84c36b05af13500483b101de461dcafc927ba6d584011adf7cfbe34b18a1e232"
+ },
+ "gates": [
+  {
+   "name": "files_present_and_small",
+   "passed": true,
+   "value": 0.003,
+   "limit": "< 25.0 MB each"
+  },
+  {
+   "name": "eta_rmse_vs_baseline",
+   "passed": true,
+   "value": 0.3785,
+   "limit": "RMSE / baseline RMSE <= 0.7"
+  },
+  {
+   "name": "cancel_pr_auc_vs_prevalence",
+   "passed": true,
+   "value": 5.0542,
+   "limit": "PR-AUC / prevalence >= 2.0"
+  },
+  {
+   "name": "cost_at_threshold_vs_0_5",
+   "passed": true,
+   "value": {
+    "at_threshold": 5135.87,
+    "at_0_5": 7230.35
+   },
+   "limit": "cost at saved threshold <= cost at 0.5"
+  },
+  {
+   "name": "smoke_predictions",
+   "passed": true,
+   "value": [
+    49.91,
+    59.0,
+    57.44,
+    37.51,
+    58.18
+   ],
+   "limit": "finite, ETA in (5.0, 180.0) min"
+  }
+ ],
+ "data_version": "00e17bb4d25310fac693d2bebc54a64cba72cacb88742595b17b18d3ea43919d",
+ "promoted_at": "2026-12-16T03:35:22+00:00"
+}

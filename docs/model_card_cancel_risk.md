@@ -17,3 +17,12 @@ Threshold 0.12 (chosen by cost on training out-of-fold predictions): test precis
 Few positives per city make segment metrics noisy; cash-on-delivery and heavy rain drive risk by construction of the synthetic data.
 ## Ethical considerations
 Flagged customers must not receive worse service; the action is a confirmation, with human review for the high band. Selection ratio across cities: 0.68.
+
+## Monitoring and fairness
+Served by the Part E API at the saved threshold, behind release gates (PR-AUC at least 2 x prevalence; cost at
+the threshold no higher than at 0.5). The flag rate is monitored against the training reference. The fairness
+audit finds the largest gap by payment mode: cash-on-delivery orders get a much higher false-positive rate than
+card, UPI or wallet orders. A what-if with per-payment-mode thresholds (chosen on training out-of-fold
+probabilities) closes most of that gap at a higher cost per 1,000 orders; the served threshold is unchanged.
+Because payment mode can act as a proxy for income, the score may only trigger soft actions. Details:
+`reports/partE_mlops_responsible_ai.md`.
