@@ -1,10 +1,15 @@
 # Serving image subset of requirements.txt (same pins). Part E spec REQ-E-15.
-# Both served models are scikit-learn pipelines (Lasso, LogisticRegression): no xgboost or torch needed.
+# Both served models are scikit-learn pipelines (Lasso, LogisticRegression; the cancel pipeline is an imblearn
+# Pipeline object, so imbalanced-learn is needed to load it). No xgboost or torch.
 numpy==2.5.5
 pandas==3.1.2
 scipy==1.18.1
 scikit-learn==1.9.1
+imbalanced-learn==0.14.2
 joblib==1.6.0
 fastapi==0.165.1
 uvicorn==0.55.0
 pydantic==2.14.4
+# /assist (REQ-E-19): Part D retrieval and its HTTP client for the optional local Qwen backend
+chromadb==1.5.9
+httpx==0.29.0

@@ -135,3 +135,77 @@ Plumbing check only: both Qwen scripts ran end to end against a local fake Ollam
 with `ollama pull qwen3:1.7b` and `ollama pull qwen3-embedding:0.6b`.
 
 `check_specs` → `specs: OK`; `check_repo_policy` → `repo policy: OK`; bandit medium/high findings: 0.
+
+## Part E — serving, MLOps, responsible AI (spec E v1), 2026-12-17
+
+Environment: Linux container, Python 3.13 with the pinned packages (torch not installed, so the two Part B MLP tests
+cannot run here); Docker 29.9.3. `PSEUDONYM_KEY` set to a random value for each run.
+
+```
+$ PYTHONPATH=. python -m mlops.pipeline_gates
+PASS  files_present_and_small: 0.003 (limit < 25.0 MB each)
+PASS  eta_rmse_vs_baseline: 0.3785 (limit RMSE / baseline RMSE <= 0.7)
+PASS  cancel_pr_auc_vs_prevalence: 5.0542 (limit PR-AUC / prevalence >= 2.0)
+PASS  cost_at_threshold_vs_0_5: {'at_threshold': 5135.87, 'at_0_5': 7230.35} (limit cost at saved threshold <= cost at 0.5)
+PASS  smoke_predictions: [49.91, 59.0, 57.44, 37.51, 58.18] (limit finite, ETA in (5.0, 180.0) min)
+gates: PASS, manifest written
+
+$ PSEUDONYM_KEY=<random> PYTHONPATH=. python scripts/partE_mlops.py
+gates=PASS | p95=27.4 ms | drift alerts=2/3 scenarios, S0 max PSI=0.0033 | max FPR gap=0.257 (payment_mode)
+
+$ PYTHONPATH=. python tests/api_checks.py
+ok  health 200 with model versions
+ok  predict returns all fields
+ok  API equals in-process within 1e-9
+ok  cancel_flag = probability >= saved threshold
+ok  out-of-bounds items -> 422
+ok  unknown field -> 422
+ok  422 does not echo input
+ok  body over 16 KB -> 413
+ok  batch of 100 -> 200
+ok  p95 latency 28.5 ms <= 150 ms
+ok  log has no raw restaurant_id or body
+ok  assist answers in-scope question
+ok  assist refuses prompt injection
+all 13 API checks passed
+
+$ PIP_CA_BUNDLE=<proxy CA> PYTHONPATH=. python scripts/partE_docker_smoke.py
+docker build: OK in 1 s, image id sha256:2e9c71f1f067
+image size: 1128 MB
+image user: orderiq
+/health: 200 {'status': 'ok', 'model_versions': {'eta': '5e07c14dfc14', 'cancel': '835312e87fef'}, 'threshold': 0.12}
+/predict on 5 test rows: max abs difference vs in-process = 5.55e-17
+/assist: 200 doc_id=ZPOL-RF-01 refused=False
+smoke OK
+```
+
+The `docker build` above reused cached layers; the first full build of the same Dockerfile and requirements took
+89 s and produced the same image size. The container runs as user `orderiq` (uid 10001), not root.
+
+```
+$ pytest -m part_e
+76 passed, 1 skipped (Docker test; needs RUN_DOCKER=1), 1 failed before this log section existed
+(test_verification_log_has_docker_evidence), which this section satisfies.
+
+$ pytest   (whole suite)
+280 passed, 2 skipped; 3 failed: the two Part B MLP tests (torch not installed here) and the log test above.
+
+$ PYTHONPATH=. python scripts/check_submission.py
+SUBMISSION: commits on only 6 distinct days in the window (need 8)
+SUBMISSION: remote branches other than main: claude/project-thread-3u2gy7, claude/project-thread-jv6l1v, claude/project-thread-s10rh3, part-b-predictive-models, work
+submission: FAIL
+```
+
+Acceptance against spec E v1:
+- Gates pass; manifest written; API refuses to start on a hash mismatch or without `PSEUDONYM_KEY` (tests).
+- p95 latency 27.4 ms (limit 150 ms).
+- Drift: S0 max PSI 0.0033 (< 0.1); S1 weather and S2 distance_km `alert`; S3 order_value_inr PSI 0.139 `watch`
+  with KS p = 4.7e-34 (S3 rule changed by the user on 2026-12-16); S1 log vs frame PSI difference 0.0000.
+- Fairness tables with 95% intervals reported; largest FPR gap 0.257 by payment_mode; what-if reduces it to 0.042
+  at INR +276 per 1,000 orders.
+- Docker: builds, runs as non-root, smoke OK. **Missed:** image size 1,128 MB vs target < 1 GB (chromadb and its
+  dependencies, needed for `/assist`). Spec E stays Implemented, not Verified.
+- `check_submission.py` fails today, as expected before submission: non-merge commits fall on 6 distinct days
+  (Dec 7, 12, 13, 14, 15, 16; Dec 8 has only a merge commit), and five extra remote branches exist.
+
+`check_specs` → `specs: OK`; `check_repo_policy` → `repo policy: OK`; bandit medium/high findings: 0.

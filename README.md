@@ -5,8 +5,13 @@ regression, cancellation-risk classification with a neural challenger, customer 
 detection, a restaurant recommender, a guarded RAG support assistant, and a served, monitored,
 fairness-checked API. **All data is synthetic** (generator seed 2026); no real Zomato data or policy is used.
 
-> Status: Parts A–E are implemented against `specs/`. 172 of 173 tests pass; the remaining one checks the commit
-> history (12+ commits on 8+ different days in 1–20 Dec 2026) and can only pass as real commits accumulate.
+Status (newest spec version in `specs/`; `PYTHONPATH=. python scripts/check_submission.py` checks these lines):
+- Part A (data foundation): Verified
+- Part B (predictive models): Verified
+- Part C (customer intelligence): Verified
+- Part D (support assistant, spec v2): Implemented. Two stub targets are missed and documented; Verified needs a real local Qwen run.
+- Part E (serving, MLOps, responsible AI): Implemented. The serving image is 1,128 MB, above the 1 GB target, because of the assistant's vector store.
+- The commit-history rule (12+ commits on 8+ days in 1–20 Dec 2026) and the main-only rule are checked by `scripts/check_submission.py`.
 
 ## How this project is run (spec-driven)
 
@@ -59,10 +64,10 @@ Each prints its key result in one line; reports are written to `reports/`.
 | 6 | `PYTHONPATH=. python scripts/partC_intelligence.py` | chosen K, anomaly F1, recommender RMSE |
 | 7 | `PYTHONPATH=. python scripts/partD_build_index.py [--backend stub\|qwen]` | Chroma collection count 18 |
 | 8 | `PYTHONPATH=. python scripts/partD_assistant_eval.py [--backend stub\|qwen]` | triage accuracy, Hit@3/MRR, threshold |
-| 9 | `PYTHONPATH=. python scripts/partE_mlops.py` | gates, drift, fairness summary |
+| 9 | `PSEUDONYM_KEY=<key> PYTHONPATH=. python scripts/partE_mlops.py` | gates, p95 latency, drift alerts, max FPR gap |
 | 10 | `PYTHONPATH=. python tests/api_checks.py` | all API assertions pass |
 
-Run the API: `PYTHONPATH=. .venv/bin/uvicorn app.main:app --port 8000` then open `/docs` locally.
+Run the API: `PSEUDONYM_KEY=<key> PYTHONPATH=. .venv/bin/uvicorn app.main:app --port 8000` then open `/docs` locally. The API refuses to start without `PSEUDONYM_KEY` or if a model file differs from `models/manifest.json` (rewrite it with `PYTHONPATH=. python -m mlops.pipeline_gates`).
 
 ## Repository layout
 
@@ -119,9 +124,9 @@ Other files:
 - **Language model (default, offline):** deterministic stub (keyword/example-similarity triage, top retrieved policy text as the answer, overlap-based judge). Its keyword rules were written against the 30 known synthetic complaints, so triage accuracy there is not evidence about a real LLM.
 - **Embeddings:** hashed character n-gram vectors (384-d, normalised), a stand-in for all-MiniLM-L6-v2; labelled as such in the report.
 - **Re-ranker:** no cross-encoder available offline, so retriever (d) is identical to (c).
-- **Docker:** Dockerfile written; the image was not built here (see docs/verification_log.md).
+- **Docker:** `docker build -t orderiq .` then `docker run --rm -p 8000:8000 -e PSEUDONYM_KEY=<random hex> orderiq`. Built and smoke-tested with `PYTHONPATH=. python scripts/partE_docker_smoke.py` (output in docs/verification_log.md). Behind a TLS-inspecting proxy, set `PIP_CA_BUNDLE` to its CA file; it is passed as a build secret and never stored in the image.
 - **Stack:** Python 3.12, CPU PyTorch, versions pinned in requirements.txt (macOS arm64). On macOS, XGBoost needs the OpenMP runtime: `brew install libomp`, or point the XGBoost library's rpath at the libomp bundled with PyTorch.
-- **Regenerating docs:** `scripts/partE_mlops.py` rewrites docs/verification_log.md and docs/decisions.md; the pytest and audit sections at the end of the log are appended afterwards.
+- **Regenerating docs:** `scripts/partE_mlops.py` rewrites `reports/partE_mlops_responsible_ai.md` and `models/manifest.json` only; `docs/verification_log.md` is pasted by hand after each run.
 
 ## Submission
 

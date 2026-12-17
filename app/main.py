@@ -157,8 +157,11 @@ def create_app(models_dir: Path | str = MODELS_DIR, log_path: Path | str | None 
 
     @app.post("/assist", response_model=AssistResponse)
     def assist(req: AssistRequest) -> AssistResponse:
-        from app.assistant import get_assistant  # built on Dec 17 (REQ-E-19)
-        out = get_assistant().answer(req.question)
+        # Built on first use: Part D's guards run before and after the model; its log holds no raw text.
+        if "assistant" not in state:
+            from app.assistant import build_assistant
+            state["assistant"] = build_assistant(log_path.parent / "assistant.jsonl")
+        out = state["assistant"].answer(req.question, session_id=uuid.uuid4().hex)
         return AssistResponse(answer=out["answer"], doc_id=out["doc_id"], refused=out["refused"])
 
     return app

@@ -17,7 +17,7 @@ All gates passed, so `models/manifest.json` was written with the SHA-256 of each
 
 ## 2. Serving latency
 
-2392 sequential `/predict` calls through the FastAPI test client (after one warm-up call): p50 **22.0 ms**, p95 **25.6 ms** (limit 150 ms). The log's `latency_ms` covers model time only.
+2392 sequential `/predict` calls through the FastAPI test client (after one warm-up call): p50 **23.8 ms**, p95 **27.4 ms** (limit 150 ms). The log's `latency_ms` covers model time only.
 
 ## 3. Monitoring (from the prediction log)
 
@@ -25,8 +25,8 @@ Reference flag rate (saved model on the training set, threshold 0.12): **0.144**
 
 | window | count | errors | latency_p50_ms | latency_p95_ms | flag_rate | mean_eta | alerts |
 |---|---|---|---|---|---|---|---|
-| S0 | 2392 | 0 | 18.192 | 21.597 | 0.148 | 53.781 | none |
-| S1 | 2392 | 0 | 18.050 | 22.006 | 0.245 | 58.052 | flag_rate: 0.245 outside [0.072, 0.216] |
+| S0 | 2392 | 0 | 20.318 | 23.804 | 0.148 | 53.781 | none |
+| S1 | 2392 | 0 | 20.246 | 23.249 | 0.245 | 58.052 | flag_rate: 0.245 outside [0.072, 0.216] |
 
 Inputs with missing values in S0: none. The prediction log holds no request body and no raw identifier: restaurant ids are keyed HMAC pseudonyms.
 
