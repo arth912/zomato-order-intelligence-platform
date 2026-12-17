@@ -8,7 +8,7 @@ from pathlib import Path
 from string import Template
 
 PROMPT_DIR = Path(__file__).resolve().parents[1] / "prompts"
-NAMES = ("triage_zero_shot", "triage_few_shot", "rag_answer", "judge_rubric")
+NAMES = ("triage_zero_shot", "triage_few_shot", "rag_select", "rag_answer", "judge_rubric")
 
 
 def load(name: str) -> Template:

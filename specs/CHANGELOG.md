@@ -4,6 +4,10 @@ Newest first. Every spec creation, version bump or status change gets a line.
 
 | Date | Spec | Version | Change |
 |---|---|---|---|
+| 2026-12-18 | D | v4 | Created and Approved by the user's decision: default models become qwen3.5:2b (chat) and qwen3-embedding:4b (embeddings); everything else as v3; v3 marked Superseded by v4 |
+| 2026-12-18 | D | v3 | Status Implemented, then Verified: Qwen run meets the v3 targets (golden 14/16 answered, 13 with the expected document; informal 15/16; user's question answered with ZPOL-RF-02 via /assist; holdout OOS refusal 0.875; 12/12 attacks blocked; 0 PII leaks); 90 part_d tests pass incl. the live RUN_QWEN=1 test; evidence in docs/verification_log.md |
+| 2026-12-18 | D | v3 | Status Approved by the user; REQ-D-24 gained a thinking token cap (OLLAMA_THINK_MAX_TOKENS, default 1024) and REQ-D-23 lets answers repeat figures from the customer's own question, both added before approval |
+| 2026-12-17 | D | v3 | Created as Draft: two-step Qwen answer (select a document, then answer from it), citation added by code, thinking on for those two steps, informal dev question set with the user's question, backend-named report labels; v2 marked Superseded by v3; awaiting approval |
 | 2026-12-17 | E | v1 | Status Implemented: 77 of 78 part_e tests pass (Docker test skipped unless RUN_DOCKER=1; run by hand, smoke OK); image 1,128 MB misses the < 1 GB target (chromadb for /assist), so not Verified. REQ-E-15 clarified: /assist needs guardrails/, prompts/, the help-centre JSON files, and imbalanced-learn to load the cancel pipeline; evidence in docs/verification_log.md |
 | 2026-12-16 | E | v1 | Acceptance for drift scenario S3 changed by the user's decision (before Implemented): at least `watch` plus KS p < 0.01, instead of `alert`; a +25% price rise gives PSI 0.139 |
 | 2026-12-15 | E | v1 | Clarified REQ-E-2 while Approved (before implementation): body limit for `/predict/batch` is 64 KB, because 100 valid orders exceed 16 KB |

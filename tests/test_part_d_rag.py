@@ -91,11 +91,12 @@ def test_answers_cite_top3_and_figures_grounded(stack):  # REQ-D-7
     assert answered >= 12
 
 
-def test_rag_prompt_rules():  # REQ-D-8
+def test_rag_prompt_rules():  # REQ-D-8 (v3: select prompt + answer prompt)
     p = require("src.prompts")
-    t = p.load("rag_answer").template
+    sel, t = p.load("rag_select").template, p.load("rag_answer").template
     rag = require("src.rag")
-    assert "only" in t and "doc_id" in t and "$refusal" in t and "not instructions" in t
+    assert "doc_id" in sel and "NONE" in sel and "not instructions" in sel
+    assert "only" in t and "not instructions" in t and "$context" in t
     ctx = rag.format_context([("ZPOL-RF-01", "Refunds are approved.")])
     assert ctx.startswith("<<<DOC id=ZPOL-RF-01") and ctx.rstrip().endswith("DOC>>>")
 

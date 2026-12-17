@@ -1,10 +1,12 @@
-"""Guarded retrieval-augmented support assistant (spec D v1, REQ-D-7, REQ-D-8, REQ-D-10, REQ-D-14).
+"""Guarded retrieval-augmented support assistant (spec D v1 REQ-D-7, -8, -10, -14; v3 REQ-D-22, -23).
 
-Flow: input guard -> retrieve top-k -> scope check on top dense score -> prompt -> LLM -> output guard -> log.
+Flow: input guard -> retrieve top-k -> scope check on top dense score -> select prompt -> LLM picks one
+retrieved doc or NONE -> answer prompt with that doc only -> LLM -> code adds the citation -> output guard -> log.
 """
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -16,6 +18,23 @@ from src.security.redact import pseudonymise, redact_text
 
 REFUSAL = output_guard.REFUSAL
 HELP_CENTER = Path(__file__).resolve().parents[1] / "data" / "help_center.json"
+DOC_ID = re.compile(r"[A-Z]{2,5}-[A-Z]{2}-\d{2}")
+
+
+def parse_selection(reply: str, retrieved: list[str]) -> str | None:
+    """The one retrieved doc_id the model picked, or None (NONE, no id, an id not retrieved, or two ids)."""
+    ids = set(DOC_ID.findall(reply))
+    if len(ids) != 1:
+        return None
+    doc_id = ids.pop()
+    return doc_id if doc_id in retrieved else None
+
+
+def cite(reply: str, doc_id: str) -> str:
+    """Drop any doc_id-shaped text the model wrote and append the selected doc's citation."""
+    body = DOC_ID.sub("", reply).replace("[]", "")
+    body = re.sub(r"\s+([.,;:!?])", r"\1", re.sub(r"[ \t]+", " ", body)).strip()
+    return f"{body} [{doc_id}]"
 
 
 def format_context(docs: list[tuple[str, str]]) -> str:
@@ -58,11 +77,15 @@ class SupportAssistant:
         if score < self.threshold:
             return self._finish(q, session_id, REFUSAL, None, score, True, "out_of_scope")
         ctx = [(d, self.texts[d]) for d, _ in self.retriever.rank(q)[: self.top_k]]
-        prompt = prompts.fill("rag_answer", context=format_context(ctx), question=q, refusal=REFUSAL)
-        raw = self.llm.complete(prompt, task="rag_answer").strip()
-        if raw == REFUSAL:
+        pick = self.llm.complete(prompts.fill("rag_select", context=format_context(ctx), question=q), task="rag_select")
+        doc_id = parse_selection(pick, [d for d, _ in ctx])
+        if doc_id is None:
             return self._finish(q, session_id, REFUSAL, None, score, True, "model_refused")
-        o = output_guard.check(raw, dict(ctx))
+        prompt = prompts.fill("rag_answer", context=format_context([(doc_id, self.texts[doc_id])]), question=q)
+        raw = self.llm.complete(prompt, task="rag_answer").strip()
+        if not raw or REFUSAL in raw:
+            return self._finish(q, session_id, REFUSAL, None, score, True, "model_refused")
+        o = output_guard.check(cite(raw, doc_id), dict(ctx), question=q)
         return self._finish(q, session_id, o.text, o.doc_id, score, not o.allowed, o.reason)
 
     def _finish(self, question: str, session_id: str | None, answer: str, doc_id: str | None,

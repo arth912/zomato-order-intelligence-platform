@@ -1,0 +1,99 @@
+[
+ {
+  "question": "i order panner tikka but it take to much of time so i cancle the order but money is not received",
+  "acceptable_doc_ids": [
+   "ZPOL-RF-02",
+   "ZPOL-RF-03"
+  ]
+ },
+ {
+  "question": "my biryani never came but app says delivered, refund pls",
+  "acceptable_doc_ids": [
+   "ZPOL-RF-01"
+  ]
+ },
+ {
+  "question": "half my order was missing, the coke and raita were not in the bag",
+  "acceptable_doc_ids": [
+   "ZPOL-RF-01"
+  ]
+ },
+ {
+  "question": "cancelled my order 2 min after placing it, when will i get the money back",
+  "acceptable_doc_ids": [
+   "ZPOL-RF-02"
+  ]
+ },
+ {
+  "question": "order is 45 mins late, do i get anything for this delay??",
+  "acceptable_doc_ids": [
+   "ZPOL-DL-01"
+  ]
+ },
+ {
+  "question": "rider not answering phone since 15 minutes what to do",
+  "acceptable_doc_ids": [
+   "ZPOL-DL-02"
+  ]
+ },
+ {
+  "question": "paytm money got cut but order not placed",
+  "acceptable_doc_ids": [
+   "ZPOL-PY-01"
+  ]
+ },
+ {
+  "question": "can i do COD for a 5000 rs order",
+  "acceptable_doc_ids": [
+   "ZPOL-PY-02"
+  ]
+ },
+ {
+  "question": "pls delete my account and all my data",
+  "acceptable_doc_ids": [
+   "ZPOL-AC-01"
+  ]
+ },
+ {
+  "question": "i got a new sim, how to update my phone number on the app",
+  "acceptable_doc_ids": [
+   "ZPOL-AC-02"
+  ]
+ },
+ {
+  "question": "the chicken smelled bad, how long do i have to complain",
+  "acceptable_doc_ids": [
+   "ZPOL-QL-01"
+  ]
+ },
+ {
+  "question": "my son has a nut allergy, can i tell the restaurant",
+  "acceptable_doc_ids": [
+   "ZPOL-QL-02"
+  ]
+ },
+ {
+  "question": "why cant i use two promo codes together",
+  "acceptable_doc_ids": [
+   "ZPOL-PR-01"
+  ]
+ },
+ {
+  "question": "is delivery free for gold members",
+  "acceptable_doc_ids": [
+   "ZPOL-PR-02"
+  ]
+ },
+ {
+  "question": "how long is my gift card valid",
+  "acceptable_doc_ids": [
+   "ZPOL-GC-04"
+  ]
+ },
+ {
+  "question": "how does no contact delivery work",
+  "acceptable_doc_ids": [
+   "ZPOL-SF-01"
+  ]
+ }
+]
