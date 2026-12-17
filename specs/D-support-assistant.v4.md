@@ -1,5 +1,5 @@
 # Part D: Support assistant — ticket triage, RAG over the help centre, guardrails (20 marks)
-Spec-ID: D-support-assistant        Version: 4        Status: Approved
+Spec-ID: D-support-assistant        Version: 4        Status: Superseded by v5
 Supersedes: v3
 Brief: Part D (Stages 1–3)
 

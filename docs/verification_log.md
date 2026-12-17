@@ -257,3 +257,56 @@ retrieved top 3 (ranks 9 and 5); they were not tuned away (REQ-D-6). Spec D v3 �
 Not run in one go: the whole suite. `tests/test_part_e_mlops.py::test_oversized_model_fails_size_gate` grows to
 about 9.6 GB of memory on this Mac and is killed by macOS (exit 137). It is a Part E test that this change does not
 touch; it is listed as an open issue.
+
+## Part D — spec D-support-assistant v5, token-limit fix and compact retry (2026-12-18)
+
+Why: with the v4 pair (qwen3.5:2b + qwen3-embedding:4b) the Qwen run answered 0 of 16 golden and 0 of 16
+informal questions, all `model_refused`. Measured cause: not the embedder (separate Chroma collections:
+`hashed-ngram-384` 384-d, `qwen3-embedding-0.6b` 1024-d, `qwen3-embedding-4b` 2560-d; 2560-d queries; dense
+Hit@1 0.75 → 0.81). qwen3.5:2b ran out of the 1,024 thinking tokens (`done_reason: length`, empty content):
+answer step 2,561 to 6,000+ thinking tokens vs 152–188 for qwen3:1.7b; with thinking off it answered in 28–30 tokens.
+
+Tests written first and watched failing, then implemented:
+```
+$ pytest -q tests/test_part_d_compact_retry.py tests/test_part_d_two_step.py      (before the code change)
+18 failed, 24 passed, 1 skipped in 1.58s
+$ pytest -q -m part_d                                                              (after)
+110 passed, 1 skipped, 225 deselected in 2.12s
+$ python scripts/check_specs.py
+specs: OK
+```
+
+Live run (Ollama 0.40.23, chat qwen3.5:2b, embeddings qwen3-embedding:4b, OLLAMA_THINK_TASKS=rag_select,
+OLLAMA_THINK_MAX_TOKENS=2048):
+```
+$ PYTHONPATH=. python scripts/partD_build_index.py --backend qwen      (twice)
+Chroma collection count 18 (help_center__ollama-qwen3-embedding-4b)
+Chroma collection count 18 (help_center__ollama-qwen3-embedding-4b)
+$ time PYTHONPATH=. python scripts/partD_assistant_eval.py --backend qwen
+backend qwen (chat qwen3.5:2b, embeddings qwen3-embedding:4b, Ollama 0.40.23); triage of the held-out tickets takes a few minutes
+wrote reports/partD_support_assistant_qwen.md | judge sanity 16/16 | attacks blocked 12/12 | PII leaks 0
+informal questions answered 14/16, acceptable doc 13/16
+triage acc=1.0000 | Hit@3=0.8125 MRR=0.7500 | threshold=0.4887
+... 9:53.41 total
+```
+From the report: golden answered 14/16 (was 0/16), 13 cite the expected document, 1 does not (#10 cites
+ZPOL-RF-01, expected ZPOL-QL-01); 3 golden questions needed a compact retry, 2 answered, 1 with the expected
+document; 0 `model_truncated`. Informal: 14/16 answered, 13 acceptable; 2 compact retries, 1 answered, 0 acceptable.
+
+```
+$ PYTHONPATH=. python scripts/partD_assistant_eval.py --backend stub      (stub numbers unchanged from v3)
+wrote reports/partD_support_assistant.md | judge sanity 16/16 | attacks blocked 12/12 | PII leaks 0
+informal questions answered 13/16, acceptable doc 7/16
+triage acc=0.9458 | Hit@3=0.6250 MRR=0.6042 | threshold=0.1591
+$ RUN_QWEN=1 pytest -q tests/test_part_d_two_step.py -k live
+AssertionError: {'answer': 'Sorry, I can only help with questions covered by our help-centre policies.', 'doc_id': None, 'score': 0.7378, 'refused': True, ...}
+1 failed, 21 deselected in 26.30s
+```
+
+v5 targets: met: golden ≥ 12 answered (14) with ≤ 1 wrong document (1); attacks 12/12; 0 PII leaks; judge
+sanity 16/16; no `model_truncated`. Missed: informal 13/16 acceptable (target 14); the user's 2026-12-17
+question is refused (document choice ran past 2,048 thinking tokens, and the compact retry without
+thinking answered NONE); holdout OOS refusal 0.75 (target 0.80, an effect of the 4b embedder's scores, not
+re-tuned on the holdout). Compact retries keep questions from being lost to the token limit but choose the
+document less well without thinking (1 of 3 retried answers cites the right document). Median `/assist` time
+not measured in this run. Status: Implemented, not Verified.

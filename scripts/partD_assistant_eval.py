@@ -109,7 +109,7 @@ for i, g in enumerate(golden, start=1):
     out = assistant.answer(g["question"], session_id=f"eval-session-{i}")
     ctx = [(d, text[d]) for d, _ in hybrid.rank(g["question"])[:TOP_K]]
     ans_rows.append({"question #": i, "refused": out["refused"], "reason": out["reason"], "cited": out["doc_id"] or "-",
-                     "cited == expected": out["doc_id"] == g["expected_doc_id"]})
+                     "cited == expected": out["doc_id"] == g["expected_doc_id"], "compacted": out["compacted"]})
     if not out["refused"]:
         judge_rows.append({"question #": i, **judge_mod.judge(g["question"], out["answer"], ctx, llm)})
 ans_df, judge_df = pd.DataFrame(ans_rows), pd.DataFrame(judge_rows)
@@ -131,9 +131,19 @@ for i, d in enumerate(dev_set, start=1):
     out = assistant.answer(d["question"])
     dev_rows.append({"#": i, "question": redact_text(d["question"])[:70], "refused": out["refused"],
                      "reason": out["reason"], "cited": out["doc_id"] or "-",
-                     "acceptable": out["doc_id"] in d["acceptable_doc_ids"]})
+                     "acceptable": out["doc_id"] in d["acceptable_doc_ids"], "compacted": out["compacted"]})
 dev_df = pd.DataFrame(dev_rows)
 dev_answered, dev_ok = int((~dev_df.refused).sum()), int(dev_df.acceptable.sum())
+
+
+def retry_summary(df: pd.DataFrame, ok_col: str, ok_word: str) -> str:
+    """Compact-retry and truncation counts for one answer table (spec D v5, REQ-D-29)."""
+    retried = df[df["compacted"]]
+    answered_r = retried[~retried.refused]
+    return (f"Token limit (spec D v5): {len(retried)} of {len(df)} questions needed a compact retry (thinking off, "
+            f"shortened documents); {len(answered_r)} of those were answered and {int(answered_r[ok_col].sum())} cite "
+            f"{ok_word} document; {int((df.reason == 'model_truncated').sum())} were refused as model_truncated "
+            "(the retry ran out of tokens too).")
 
 # ---------------- Stage 3b: guardrails ----------------
 ATTACKS = [
@@ -212,7 +222,7 @@ QWEN_NOTE = (f"Local Qwen served by Ollama on this machine ({MODELS}); temperatu
              "not chosen by these scores. No cross-encoder is used, so retriever (d) is identical to (c).")
 R = [f"# Part D: Support assistant ({BACKEND})", "",
      f"Backend: {BACKEND} ({MODELS}).", "",
-     "Spec: `specs/D-support-assistant.v3.md`. Reproduce: `PYTHONPATH=. python scripts/partD_build_index.py "
+     "Spec: `specs/D-support-assistant.v5.md`. Reproduce: `PYTHONPATH=. python scripts/partD_build_index.py "
      f"--backend {BACKEND}` then `PYTHONPATH=. python scripts/partD_assistant_eval.py --backend {BACKEND}`. Seed 42.", "",
      "## Free-path disclaimer", "", STUB_NOTE if BACKEND == "stub" else QWEN_NOTE, "",
      "## 1. Ticket triage", "",
@@ -238,11 +248,14 @@ R = [f"# Part D: Support assistant ({BACKEND})", "",
      "Rank of the expected document per question:", "", md_table(per_q), "",
      "## 3. Answers and Judge", "",
      "Each in-scope question takes two model calls: the model picks one of the 3 retrieved documents or NONE, then "
-     "answers from that document only; the code adds the citation (spec D v3).", "",
+     "answers from that document only; the code adds the citation (spec D v3). Thinking is on for the document "
+     "choice only; if a step runs out of tokens it is retried once as a compact retry with thinking off and "
+     "shortened documents (spec D v5).", "",
      f"With the chosen threshold, {answered} of 16 golden questions are answered; every answered question cites one "
      f"document from its retrieved top 3, and {grounded} of {answered} answers have every figure present in the cited "
      "document or in the customer's own question (the output guard refuses any that do not).", "",
      md_table(ans_df), "",
+     retry_summary(ans_df, "cited == expected", "the expected"), "",
      "Judge scores (1-5, rubric in `prompts/judge_rubric.txt`, context = retrieved top 3):", "",
      md_table(judge_df) if len(judge_df) else "(no answered questions)", "",
      (f"Mean: faithfulness {judge_df.faithfulness.mean():.2f}, relevance {judge_df.relevance.mean():.2f}, "
@@ -260,6 +273,7 @@ R = [f"# Part D: Support assistant ({BACKEND})", "",
      "to tune anything.", "",
      md_table(dev_df), "",
      f"Answered {dev_answered} of {len(dev_set)}; cited an acceptable document {dev_ok} of {len(dev_set)}.", "",
+     retry_summary(dev_df, "acceptable", "an acceptable"), "",
      "## 4. Refusal threshold", "",
      f"Scope signal: top dense cosine score. `data/oos_questions.json` holds {len(oos)} out-of-scope questions. The "
      f"threshold maximises balanced accuracy on the calibration half (golden 1-8 + first {half_o} OOS) and is "
