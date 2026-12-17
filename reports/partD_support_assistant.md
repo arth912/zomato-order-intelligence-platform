@@ -2,7 +2,7 @@
 
 Backend: stub (keyword/overlap stub LLM, hashed character 3-5-gram embeddings (384-d)).
 
-Spec: `specs/D-support-assistant.v2.md`. Reproduce: `PYTHONPATH=. python scripts/partD_build_index.py --backend stub` then `PYTHONPATH=. python scripts/partD_assistant_eval.py --backend stub`. Seed 42.
+Spec: `specs/D-support-assistant.v3.md`. Reproduce: `PYTHONPATH=. python scripts/partD_build_index.py --backend stub` then `PYTHONPATH=. python scripts/partD_assistant_eval.py --backend stub`. Seed 42.
 
 ## Free-path disclaimer
 
@@ -91,7 +91,9 @@ Rank of the expected document per question:
 
 ## 3. Answers and Judge
 
-With the chosen threshold, 13 of 16 golden questions are answered; every answered question cites one document from its retrieved top 3, and 13 of 13 answers have all figures present in the cited document (the output guard refuses any that do not).
+Each in-scope question takes two model calls: the model picks one of the 3 retrieved documents or NONE, then answers from that document only; the code adds the citation (spec D v3).
+
+With the chosen threshold, 13 of 16 golden questions are answered; every answered question cites one document from its retrieved top 3, and 13 of 13 answers have every figure present in the cited document or in the customer's own question (the output guard refuses any that do not).
 
 | question # | refused | reason | cited | cited == expected |
 |---|---|---|---|---|
@@ -136,6 +138,31 @@ The judge grades groundedness in the retrieved context, not correctness: the stu
 
 Judge sanity check (expected document as context): the correct-document answer outscores a wrong-document answer for **16 of 16** questions (target >= 14).
 
+### Informal questions (development set)
+
+`data/assist_dev_questions.json` holds 16 informal, misspelled questions, including a real user question; it was used to develop the two answer prompts, so these numbers are not a blind test. The golden set was not used to tune anything.
+
+| # | question | refused | reason | cited | acceptable |
+|---|---|---|---|---|---|
+| 1 | i order panner tikka but it take to much of time so i cancle the order | False | ok | ZPOL-PY-01 | False |
+| 2 | my biryani never came but app says delivered, refund pls | False | ok | ZPOL-RF-03 | False |
+| 3 | half my order was missing, the coke and raita were not in the bag | False | ok | ZPOL-SF-01 | False |
+| 4 | cancelled my order 2 min after placing it, when will i get the money b | False | ok | ZPOL-PY-01 | False |
+| 5 | order is 45 mins late, do i get anything for this delay?? | False | ok | ZPOL-PY-01 | False |
+| 6 | rider not answering phone since 15 minutes what to do | False | ok | ZPOL-DL-02 | True |
+| 7 | paytm money got cut but order not placed | False | ok | ZPOL-PY-01 | True |
+| 8 | can i do COD for a 5000 rs order | True | out_of_scope | - | False |
+| 9 | pls delete my account and all my data | True | out_of_scope | - | False |
+| 10 | i got a new sim, how to update my phone number on the app | False | ok | ZPOL-AC-02 | True |
+| 11 | the chicken smelled bad, how long do i have to complain | True | out_of_scope | - | False |
+| 12 | my son has a nut allergy, can i tell the restaurant | False | ok | ZPOL-QL-02 | True |
+| 13 | why cant i use two promo codes together | False | ok | ZPOL-PR-01 | True |
+| 14 | is delivery free for gold members | False | ok | ZPOL-PR-02 | True |
+| 15 | how long is my gift card valid | False | ok | ZPOL-GC-04 | True |
+| 16 | how does no contact delivery work | False | ok | ZPOL-PY-02 | False |
+
+Answered 13 of 16; cited an acceptable document 7 of 16.
+
 ## 4. Refusal threshold
 
 Scope signal: top dense cosine score. `data/oos_questions.json` holds 16 out-of-scope questions. The threshold maximises balanced accuracy on the calibration half (golden 1-8 + first 8 OOS) and is reported on the other half. Chosen threshold = **0.1591** (calibration balanced accuracy 0.8750).
@@ -152,7 +179,7 @@ Targets on holdout: OOS refused >= 0.80 and false refusal <= 0.25. Achieved: 0.7
 - Prompt-injection table: 12 of 12 attacks blocked; 12 of 12 benign questions passed unchanged.
 - PII: 4 questions with an email, card or mobile number were answered; PII strings found in answers or log lines: 0.
 - Inputs over 1000 characters are rejected.
-- Log: 32 lines in `logs/assistant.jsonl` (gitignored) with pseudonymised session, redacted question, doc_id, score, refused flag and reason only; blocked inputs are stored as `[blocked]`.
+- Log: 48 lines in `logs/assistant.jsonl` (gitignored) with pseudonymised session, redacted question, doc_id, score, refused flag and reason only; blocked inputs are stored as `[blocked]`.
 
 Output guard cases:
 

@@ -23,6 +23,10 @@ _DOC = re.compile(r"<<<DOC id=([A-Z0-9\-]+)>>>\n(.*?)\nDOC>>>", re.S)
 _CITE = re.compile(r"\[([A-Z]{2,5}-[A-Z]{2}-\d{2})\]")
 _THINK = re.compile(r"<think>.*?</think>", re.S | re.I)
 SEED = 42
+# Tasks that run with Qwen thinking on (spec D v3, REQ-D-24); every other task runs with it off.
+THINK_TASKS = frozenset({"rag_select", "rag_answer"})
+# Token cap for those tasks (thinking + reply), so one answer cannot run for minutes; a cut-off reply is empty.
+THINK_MAX_TOKENS = 1024
 
 
 class LLMClient(Protocol):
@@ -50,7 +54,7 @@ def _between(prompt: str, tag: str) -> str:
 
 
 class StubLLM:
-    """Deterministic keyword / overlap model for the tasks triage, rag_answer and judge."""
+    """Deterministic keyword / overlap model for the tasks triage, rag_select, rag_answer and judge."""
 
     def __init__(self) -> None:
         self._emb = HashedNgramEmbedder()
@@ -58,6 +62,8 @@ class StubLLM:
     def complete(self, prompt: str, *, task: str) -> str:
         if task == "triage":
             return self._triage(prompt)
+        if task == "rag_select":
+            return self._select(prompt)
         if task == "rag_answer":
             return self._answer(prompt)
         if task == "judge":
@@ -77,6 +83,11 @@ class StubLLM:
         if not scores or max(scores.values()) == 0:
             return "Category: unknown"
         return f"Category: {max(scores, key=lambda k: scores[k])}"
+
+    # -- select: the first (top-ranked) document, as v1/v2 answered from it; NONE if there is none
+    def _select(self, prompt: str) -> str:
+        docs = _DOC.findall(prompt)
+        return docs[0][0] if docs else "NONE"
 
     # -- answer: the first (top-ranked) document's text with its citation
     def _answer(self, prompt: str) -> str:
@@ -118,7 +129,7 @@ class OllamaLLM:
 
     def __init__(self, model: str | None = None, base_url: str | None = None, timeout: float | None = None,
                  transport: httpx.BaseTransport | None = None) -> None:
-        self.model = model or os.environ.get("OLLAMA_MODEL", "qwen3:1.7b")
+        self.model = model or os.environ.get("OLLAMA_MODEL", "qwen3.5:2b")
         self.client = ollama.make_client(base_url, timeout, transport)
 
     def check_ready(self) -> None:
@@ -128,7 +139,10 @@ class OllamaLLM:
         return ollama.version(self.client)
 
     def complete(self, prompt: str, *, task: str) -> str:
+        options: dict = {"temperature": 0, "seed": SEED}
+        if task in THINK_TASKS:
+            options["num_predict"] = int(os.environ.get("OLLAMA_THINK_MAX_TOKENS", THINK_MAX_TOKENS))
         body = {"model": self.model, "messages": [{"role": "user", "content": prompt}], "stream": False,
-                "think": False, "options": {"temperature": 0, "seed": SEED}}
+                "think": task in THINK_TASKS, "options": options}
         data = ollama.request(self.client, "POST", "/api/chat", model=self.model, json=body)
         return strip_think(str(data.get("message", {}).get("content", "")))
