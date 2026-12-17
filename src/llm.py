@@ -21,17 +21,30 @@ _STOP = {"the", "a", "an", "and", "or", "of", "to", "for", "is", "my", "i", "it"
          "have", "at", "by", "from", "your", "you", "get", "any", "when", "which", "does", "am", "will"}
 _DOC = re.compile(r"<<<DOC id=([A-Z0-9\-]+)>>>\n(.*?)\nDOC>>>", re.S)
 _CITE = re.compile(r"\[([A-Z]{2,5}-[A-Z]{2}-\d{2})\]")
-_THINK = re.compile(r"<think>.*?</think>", re.S | re.I)
+# A closed reasoning block, or an unclosed one cut off by the token limit (REQ-D-20, REQ-D-27).
+_THINK = re.compile(r"<think>.*?(?:</think>|\Z)", re.S | re.I)
 SEED = 42
-# Tasks that run with Qwen thinking on (spec D v3, REQ-D-24); every other task runs with it off.
-THINK_TASKS = frozenset({"rag_select", "rag_answer"})
-# Token cap for those tasks (thinking + reply), so one answer cannot run for minutes; a cut-off reply is empty.
-THINK_MAX_TOKENS = 1024
+# Tasks that run with Qwen thinking on by default (spec D v5, REQ-D-24); OLLAMA_THINK_TASKS overrides.
+THINK_TASKS = frozenset({"rag_select"})
+# Token cap for thinking tasks (thinking + reply), so one step cannot run for minutes (REQ-D-24).
+THINK_MAX_TOKENS = 2048
+
+
+class LLMTruncated(RuntimeError):
+    """The model ran out of tokens before writing any visible reply (spec D v5, REQ-D-27)."""
 
 
 class LLMClient(Protocol):
-    def complete(self, prompt: str, *, task: str) -> str:  # pragma: no cover - interface
+    def complete(self, prompt: str, *, task: str, think: bool | None = None) -> str:  # pragma: no cover
         ...
+
+
+def think_tasks() -> frozenset[str]:
+    """Tasks that run with thinking on: OLLAMA_THINK_TASKS (comma-separated) or the default (REQ-D-24)."""
+    raw = os.environ.get("OLLAMA_THINK_TASKS")
+    if raw is None:
+        return THINK_TASKS
+    return frozenset(t.strip() for t in raw.split(",") if t.strip())
 
 
 def tokens(text: str) -> set[str]:
@@ -59,7 +72,8 @@ class StubLLM:
     def __init__(self) -> None:
         self._emb = HashedNgramEmbedder()
 
-    def complete(self, prompt: str, *, task: str) -> str:
+    def complete(self, prompt: str, *, task: str, think: bool | None = None) -> str:
+        """`think` is accepted for interface parity and ignored: the stub never thinks (REQ-D-27)."""
         if task == "triage":
             return self._triage(prompt)
         if task == "rag_select":
@@ -138,11 +152,17 @@ class OllamaLLM:
     def version(self) -> str:
         return ollama.version(self.client)
 
-    def complete(self, prompt: str, *, task: str) -> str:
+    def complete(self, prompt: str, *, task: str, think: bool | None = None) -> str:
+        """One chat call. Thinking follows REQ-D-24 unless `think` overrides it; a reply cut off by the
+        token limit before any visible text raises LLMTruncated (REQ-D-27)."""
+        thinking = task in think_tasks() if think is None else think
         options: dict = {"temperature": 0, "seed": SEED}
-        if task in THINK_TASKS:
+        if thinking:
             options["num_predict"] = int(os.environ.get("OLLAMA_THINK_MAX_TOKENS", THINK_MAX_TOKENS))
         body = {"model": self.model, "messages": [{"role": "user", "content": prompt}], "stream": False,
-                "think": task in THINK_TASKS, "options": options}
+                "think": thinking, "options": options}
         data = ollama.request(self.client, "POST", "/api/chat", model=self.model, json=body)
-        return strip_think(str(data.get("message", {}).get("content", "")))
+        reply = strip_think(str(data.get("message", {}).get("content", "")))
+        if not reply and data.get("done_reason") == "length":
+            raise LLMTruncated(f"{task}: token limit reached before any reply")
+        return reply

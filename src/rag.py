@@ -1,7 +1,8 @@
-"""Guarded retrieval-augmented support assistant (spec D v1 REQ-D-7, -8, -10, -14; v3 REQ-D-22, -23).
+"""Guarded retrieval-augmented support assistant (spec D v1 REQ-D-7, -8, -10, -14; v3 REQ-D-22, -23; v5 REQ-D-28).
 
 Flow: input guard -> retrieve top-k -> scope check on top dense score -> select prompt -> LLM picks one
 retrieved doc or NONE -> answer prompt with that doc only -> LLM -> code adds the citation -> output guard -> log.
+A step cut off by the token limit is retried once with thinking off and shortened documents (v5 REQ-D-28).
 """
 from __future__ import annotations
 
@@ -12,13 +13,28 @@ from pathlib import Path
 
 from guardrails import input_guard, output_guard
 from src import prompts
-from src.llm import LLMClient
+from src.llm import LLMClient, LLMTruncated
 from src.retrieval import TOP_K
 from src.security.redact import pseudonymise, redact_text
 
 REFUSAL = output_guard.REFUSAL
 HELP_CENTER = Path(__file__).resolve().parents[1] / "data" / "help_center.json"
 DOC_ID = re.compile(r"[A-Z]{2,5}-[A-Z]{2}-\d{2}")
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+COMPACT_SENTENCES, COMPACT_CHARS = 2, 400
+
+
+class _StillTruncated(Exception):
+    """The compact retry ran out of tokens too."""
+
+
+def compact_context(docs: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """Each document cut to its first 2 sentences and at most 400 characters (spec D v5, REQ-D-28)."""
+    out = []
+    for doc_id, text in docs:
+        short = " ".join(_SENTENCE_END.split(text.strip())[:COMPACT_SENTENCES])
+        out.append((doc_id, short[:COMPACT_CHARS].rstrip()))
+    return out
 
 
 def parse_selection(reply: str, retrieved: list[str]) -> str | None:
@@ -77,20 +93,40 @@ class SupportAssistant:
         if score < self.threshold:
             return self._finish(q, session_id, REFUSAL, None, score, True, "out_of_scope")
         ctx = [(d, self.texts[d]) for d, _ in self.retriever.rank(q)[: self.top_k]]
-        pick = self.llm.complete(prompts.fill("rag_select", context=format_context(ctx), question=q), task="rag_select")
-        doc_id = parse_selection(pick, [d for d, _ in ctx])
-        if doc_id is None:
-            return self._finish(q, session_id, REFUSAL, None, score, True, "model_refused")
-        prompt = prompts.fill("rag_answer", context=format_context([(doc_id, self.texts[doc_id])]), question=q)
-        raw = self.llm.complete(prompt, task="rag_answer").strip()
+        compacted = False
+        try:
+            pick, retried = self._step("rag_select", ctx, q)
+            compacted |= retried
+            doc_id = parse_selection(pick, [d for d, _ in ctx])
+            if doc_id is None:
+                return self._finish(q, session_id, REFUSAL, None, score, True, "model_refused", compacted)
+            raw, retried = self._step("rag_answer", [(doc_id, self.texts[doc_id])], q)
+            compacted |= retried
+        except _StillTruncated:
+            return self._finish(q, session_id, REFUSAL, None, score, True, "model_truncated", True)
+        raw = raw.strip()
         if not raw or REFUSAL in raw:
-            return self._finish(q, session_id, REFUSAL, None, score, True, "model_refused")
-        o = output_guard.check(cite(raw, doc_id), dict(ctx), question=q)
-        return self._finish(q, session_id, o.text, o.doc_id, score, not o.allowed, o.reason)
+            return self._finish(q, session_id, REFUSAL, None, score, True, "model_refused", compacted)
+        o = output_guard.check(cite(raw, doc_id), dict(ctx), question=q)  # full texts, even after a retry
+        return self._finish(q, session_id, o.text, o.doc_id, score, not o.allowed, o.reason, compacted)
+
+    def _step(self, task: str, docs: list[tuple[str, str]], question: str) -> tuple[str, bool]:
+        """One LLM step; if it runs out of tokens, retry once compact: thinking off, shorter docs (REQ-D-28).
+        Returns (reply, retried); raises _StillTruncated if the retry runs out of tokens too."""
+        try:
+            return self.llm.complete(prompts.fill(task, context=format_context(docs), question=question), task=task), False
+        except LLMTruncated:
+            pass
+        prompt = prompts.fill(task, context=format_context(compact_context(docs)), question=question)
+        try:
+            return self.llm.complete(prompt, task=task, think=False), True
+        except LLMTruncated as exc:
+            raise _StillTruncated(task) from exc
 
     def _finish(self, question: str, session_id: str | None, answer: str, doc_id: str | None,
-                score: float, refused: bool, reason: str) -> dict:
-        out = {"answer": answer, "doc_id": doc_id, "score": round(score, 4), "refused": refused, "reason": reason}
+                score: float, refused: bool, reason: str, compacted: bool = False) -> dict:
+        out = {"answer": answer, "doc_id": doc_id, "score": round(score, 4), "refused": refused, "reason": reason,
+               "compacted": compacted}
         if self.log_path:
             self._log(question, session_id, out)
         return out
