@@ -4,6 +4,8 @@ Newest first. Every spec creation, version bump or status change gets a line.
 
 | Date | Spec | Version | Change |
 |---|---|---|---|
+| 2026-12-18 | E | v2 | Status Implemented: compose stack and pipeline run in Docker (health/predict 200, /assist answers via Qwen with the D v3 models, pipeline steps 1-10 OK; in-container pytest 330 passed, failing only the pre-existing README Part D status check); not Verified because the v1 image-size target (< 1 GB) is still missed (API image 1.2 GB); evidence in docs/verification_log.md |
+| 2026-12-18 | E | v2 | Created and Approved by the user's decision (plan approval): Stage 6 adds docker-compose.yml (Ollama + model pull + API sharing Ollama's network namespace, so the loopback OLLAMA_URL rule is kept), Dockerfile.pipeline and scripts/run_pipeline.py (REQ-E-20..24); REQ-E-1..19 unchanged; v1 marked Superseded by v2 |
 | 2026-12-18 | D | v4 | Created and Approved by the user's decision: default models become qwen3.5:2b (chat) and qwen3-embedding:4b (embeddings); everything else as v3; v3 marked Superseded by v4 |
 | 2026-12-18 | D | v3 | Status Implemented, then Verified: Qwen run meets the v3 targets (golden 14/16 answered, 13 with the expected document; informal 15/16; user's question answered with ZPOL-RF-02 via /assist; holdout OOS refusal 0.875; 12/12 attacks blocked; 0 PII leaks); 90 part_d tests pass incl. the live RUN_QWEN=1 test; evidence in docs/verification_log.md |
 | 2026-12-18 | D | v3 | Status Approved by the user; REQ-D-24 gained a thinking token cap (OLLAMA_THINK_MAX_TOKENS, default 1024) and REQ-D-23 lets answers repeat figures from the customer's own question, both added before approval |
