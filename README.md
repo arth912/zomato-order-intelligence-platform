@@ -9,7 +9,7 @@ Status (newest spec version in `specs/`; `PYTHONPATH=. python scripts/check_subm
 - Part A (data foundation): Verified
 - Part B (predictive models): Verified
 - Part C (customer intelligence): Verified
-- Part D (support assistant, spec v2): Implemented. Two stub targets are missed and documented; Verified needs a real local Qwen run.
+- Part D (support assistant, spec v3): Verified on local Qwen (qwen3:1.7b): 14 of 16 golden questions answered, 15 of 16 informal ones. Two stub targets are missed and documented in the stub report.
 - Part E (serving, MLOps, responsible AI): Implemented. The serving image is 1,128 MB, above the 1 GB target, because of the assistant's vector store.
 - The commit-history rule (12+ commits on 8+ days in 1–20 Dec 2026) and the main-only rule are checked by `scripts/check_submission.py`.
 
@@ -120,7 +120,7 @@ Other files:
 
 ## Free-path choices
 
-- **Local Qwen (Part D, spec D v2):** install Ollama, run `ollama pull qwen3:1.7b` and `ollama pull qwen3-embedding:0.6b`, set `USE_LLM_STUB=0` in `.env` (keep `OLLAMA_URL` on 127.0.0.1), then run steps 7 and 8 with `--backend qwen`; this writes `reports/partD_support_assistant_qwen.md`. Without Ollama the scripts stop with a one-line error; they never fall back silently.
+- **Local Qwen (Part D, spec D v4):** install Ollama, run `ollama pull qwen3.5:2b` and `ollama pull qwen3-embedding:4b`, set `USE_LLM_STUB=0` in `.env` (keep `OLLAMA_URL` on 127.0.0.1), then run steps 7 and 8 with `--backend qwen`; this writes `reports/partD_support_assistant_qwen.md`. Without Ollama the scripts stop with a one-line error; they never fall back silently.
 - **Language model (default, offline):** deterministic stub (keyword/example-similarity triage, top retrieved policy text as the answer, overlap-based judge). Its keyword rules were written against the 30 known synthetic complaints, so triage accuracy there is not evidence about a real LLM.
 - **Embeddings:** hashed character n-gram vectors (384-d, normalised), a stand-in for all-MiniLM-L6-v2; labelled as such in the report.
 - **Re-ranker:** no cross-encoder available offline, so retriever (d) is identical to (c).
