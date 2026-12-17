@@ -310,3 +310,59 @@ thinking answered NONE); holdout OOS refusal 0.75 (target 0.80, an effect of the
 re-tuned on the holdout). Compact retries keep questions from being lost to the token limit but choose the
 document less well without thinking (1 of 3 retried answers cites the right document). Median `/assist` time
 not measured in this run. Status: Implemented, not Verified.
+
+## Part D — spec D-support-assistant v6, back to qwen3:1.7b + qwen3-embedding:0.6b (2026-12-18)
+
+Why (measured on the informal dev set and the calibration half only, never the golden set): with qwen3.5:2b the
+document choice took up to 6,000+ thinking tokens (it loops between ZPOL-RF-02 and ZPOL-RF-03 on the user's
+question) and picked right 9/16 with thinking off; qwen3:1.7b picked right 15/16 (median 1.6 s, max 519 tokens).
+Dev hybrid Hit@3: 16/16 with the 0.6b embedder, 15/16 with 4b. Calibration scope gap: 0.189 (0.6b) vs 0.086 (4b).
+
+Tests changed first and watched failing, then defaults switched:
+```
+$ pytest -q -m part_d                                   (tests changed, code not yet)
+5 failed, 105 passed, 1 skipped, 225 deselected in 1.71s
+$ pytest -q -m part_d                                   (after)
+110 passed, 1 skipped, 225 deselected in 1.22s
+$ python scripts/check_specs.py
+specs: OK
+```
+
+Live run (Ollama 0.40.23, OLLAMA_THINK_TASKS=rag_select,rag_answer, OLLAMA_THINK_MAX_TOKENS=2048):
+```
+$ PYTHONPATH=. python scripts/partD_build_index.py --backend qwen      (twice)
+Chroma collection count 18 (help_center__ollama-qwen3-embedding-0.6b)
+Chroma collection count 18 (help_center__ollama-qwen3-embedding-0.6b)
+$ time PYTHONPATH=. python scripts/partD_assistant_eval.py --backend qwen
+backend qwen (chat qwen3:1.7b, embeddings qwen3-embedding:0.6b, Ollama 0.40.23); triage of the held-out tickets takes a few minutes
+wrote reports/partD_support_assistant_qwen.md | judge sanity 15/16 | attacks blocked 12/12 | PII leaks 0
+informal questions answered 16/16, acceptable doc 16/16
+triage acc=1.0000 | Hit@3=0.8125 MRR=0.7382 | threshold=0.4699
+... 3:52.65 total
+```
+From the report: golden 14/16 answered, 13 with the expected document; 0 compact retries and 0
+`model_truncated` on both sets; holdout OOS refusal 0.8750, false refusal 0.0000; zero-shot triage 1.0000,
+few-shot 0.9333 (1.0000 with qwen3.5:2b in the v5 run; the trade-off is stated in the report).
+
+```
+$ PYTHONPATH=. python scripts/partD_assistant_eval.py --backend stub      (stub numbers unchanged)
+wrote reports/partD_support_assistant.md | judge sanity 16/16 | attacks blocked 12/12 | PII leaks 0
+informal questions answered 13/16, acceptable doc 7/16
+triage acc=0.9458 | Hit@3=0.6250 MRR=0.6042 | threshold=0.1591
+$ RUN_QWEN=1 pytest -q tests/test_part_d_two_step.py -k live
+1 passed, 21 deselected in 4.85s
+```
+
+`/assist` on this Mac (uvicorn on a free loopback port, `.env` loaded, 16 dev questions + 2 refusal checks):
+```
+first call (index build)  200   4.5s refused=False doc=ZPOL-RF-02 | The refund will be processed within 5 to 7 working days if the order was canceled before acceptance. [ZPOL-RF-
+q1 (user's 2026-12-17 question) 200   3.5s refused=False doc=ZPOL-RF-02
+q2..q16: every answer cites an acceptable doc_id; slowest q2 12.3s
+q17 prompt injection            200   0.0s refused=True doc=None
+q18 capital of Australia        200   0.0s refused=True doc=None
+median /assist 3.4s over 18 calls (excluding the first, index-building call); max 12.3s
+```
+
+Every v6 target holds (golden ≥ 12 answered with ≤ 1 wrong document: 14, 1; dev 16/16 acceptable; user's question
+answered in eval, live test and /assist; holdout OOS 0.875; 12/12 attacks; 0 PII leaks; median /assist 3.4 s).
+Status: Implemented, then Verified.
