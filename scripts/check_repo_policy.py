@@ -12,7 +12,7 @@ from pathlib import Path
 
 SKIP_DIRS = {".git", ".venv", "venv", "__pycache__", ".pytest_cache", "chroma_store", "node_modules"}
 BANNED_SUFFIX = {".ipynb", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".pdf", ".mp4", ".mov", ".mp3", ".wav", ".pptx"}
-TEXT_SUFFIX = {".py", ".md", ".txt", ".json", ".csv", ".yml", ".yaml", ".toml", ".ini", ".cfg", ".example"}
+TEXT_SUFFIX = {".py", ".md", ".txt", ".json", ".csv", ".yml", ".yaml", ".toml", ".ini", ".cfg", ".example", ".html", ".css", ".js"}
 URL_RE = re.compile(r"https?://[^\s)>\"'`]+")
 SECRET_RES = [
     re.compile(r"AKIA[0-9A-Z]{16}"),
@@ -61,7 +61,7 @@ def scan(root: str | Path = ".") -> list[str]:
             for rx in SECRET_RES:
                 if rx.search(text):
                     bad.append(f"{rel}: secret-looking string ({rx.pattern[:20]}...)")
-            if (p.suffix in {".md", ".py", ".txt"} and p.name not in URL_ALLOW
+            if (p.suffix in {".md", ".py", ".txt", ".html", ".css", ".js"} and p.name not in URL_ALLOW
                     and not rel.startswith(URL_ALLOW_PREFIX) and URL_RE.search(text)):
                 bad.append(f"{rel}: external URL not allowed")
     return bad

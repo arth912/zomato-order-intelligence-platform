@@ -4,6 +4,9 @@ Newest first. Every spec creation, version bump or status change gets a line.
 
 | Date | Spec | Version | Change |
 |---|---|---|---|
+| 2026-12-18 | F | v1 | Status Implemented: 51 part_f tests pass incl. a headless-browser smoke test; specs and policy OK; not Verified until `make test` runs with torch (2 Part B torch tests and 1 memory-heavy Part E test could not run here); evidence in docs/verification_log.md |
+| 2026-12-18 | F | v1 | Status Approved by the user after revising the look to the food-app style mock-up (light warm theme, no dark mode) |
+| 2026-12-18 | F | v1 | Created as Draft: OrderIQ Console web dashboard (own theme) over the served API and project findings; awaiting approval |
 | 2026-12-18 | D | v6 | Status Implemented, then Verified: Qwen run with qwen3:1.7b + qwen3-embedding:0.6b meets every v6 target (golden 14/16 answered, 13 with the expected document; informal 16/16 acceptable; user's 2026-12-17 question answered with ZPOL-RF-02 in the eval, the RUN_QWEN=1 live test and /assist; holdout OOS refusal 0.875; 12/12 attacks blocked; 0 PII leaks; 0 compact retries; median /assist 3.4 s); 110 part_d tests pass; evidence in docs/verification_log.md |
 | 2026-12-18 | D | v6 | Status Approved by the user |
 | 2026-12-18 | D | v6 | Created as Draft: default models go back to qwen3:1.7b and qwen3-embedding:0.6b with thinking on for both answer steps (cap 2,048), because dev-set and calibration measurements trace all three v5 misses to the v4 upgrade (qwen3.5:2b picks 9/16 without thinking and loops past 6,000 tokens with it; 4b hybrid Hit@3 15/16 vs 16/16; calibration scope gap 0.086 vs 0.189); v5 token-limit handling kept; v5 marked Superseded by v6; awaiting approval |

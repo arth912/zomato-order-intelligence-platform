@@ -431,3 +431,69 @@ median /assist 3.4s over 18 calls (excluding the first, index-building call); ma
 Every v6 target holds (golden ≥ 12 answered with ≤ 1 wrong document: 14, 1; dev 16/16 acceptable; user's question
 answered in eval, live test and /assist; holdout OOS 0.875; 12/12 attacks; 0 PII leaks; median /assist 3.4 s).
 Status: Implemented, then Verified.
+
+## Part F — spec F-ops-dashboard v1, OrderIQ Kitchen Console (2026-12-18)
+
+Environment for this run: Python 3.12 venv from `requirements.txt` without `torch` and `shap` (the CPU
+wheel index is not reachable from this machine), 16 GB RAM.
+
+Tests written first and run red before any implementation:
+```
+$ pytest -m part_f -q
+39 failed, 2 passed, 328 deselected, 2 warnings, 10 errors in 34.26s
+```
+(The 2 that passed were `test_existing_endpoints_unchanged` and `test_cors_off_by_default`, which describe
+behaviour the API already had.)
+
+After implementation:
+```
+$ PYTHONPATH=. python scripts/build_dashboard_data.py --check
+insights: 15 figures, 240 restaurants, 3 segments -> dashboard/insights.json
+$ pytest -m part_f -q
+51 passed, 328 deselected, 1 warning in 5.64s
+$ PYTHONPATH=. python scripts/check_specs.py
+specs: OK
+$ PYTHONPATH=. python scripts/check_repo_policy.py
+repo policy: OK
+$ pytest -m foundation -q
+64 passed, 315 deselected in 0.80s
+$ pytest -m security -q
+95 passed, 284 deselected, 1 warning in 3.96s
+$ pytest -m part_a -q
+19 passed, 360 deselected in 1.63s
+$ pytest -m part_c -q
+16 passed, 363 deselected in 3.27s
+$ pytest -m part_d -q
+110 passed, 1 skipped, 268 deselected in 2.58s
+$ pytest -q tests/test_part_e_api.py tests/test_part_e_fairness.py tests/test_part_e_packaging.py
+60 passed, 1 skipped, 1 warning in 22.90s
+$ pytest -q tests/test_part_e_mlops.py --deselect tests/test_part_e_mlops.py::test_oversized_model_fails_size_gate
+16 passed, 1 deselected in 2.30s
+$ pytest -m part_b -q
+2 failed, 19 passed, 358 deselected in 1.94s
+$ bandit -q -r src app guardrails mlops scripts -x tests  (severity counts)
+     23 LOW
+```
+The browser smoke test (`tests/test_part_f_browser.py`, REQ-F-12) ran, not skipped: headless Chromium opened
+`/ui/` on a locally started API, submitted the default order and read an ETA range and a risk percentage
+with no console errors.
+
+Not shown green here, both unrelated to Part F and the same on `main` in this environment:
+- `pytest -m part_b`: 2 failures, `ModuleNotFoundError: No module named 'torch'` (neural challenger tests).
+- `tests/test_part_e_mlops.py::test_oversized_model_fails_size_gate`: the process is killed for memory
+  here (it appends 25 MB to a model and runs every gate); it is killed the same way on `main`.
+- bandit: 23 LOW findings, all pre-existing (`assert` in scripts and `src/cleaning.py`, `subprocess` in
+  the policy script); none in the new files.
+
+Status: Implemented. To mark Verified, run `make test` in the full environment (with torch) and paste the line.
+
+After merging `main` (spec D v6, spec E v2) into this branch, `insights.json` was stale because the Qwen report's
+MRR changed (0.75 → 0.7382); it was rebuilt from the merged reports:
+```
+$ PYTHONPATH=. python scripts/build_dashboard_data.py
+insights: 15 figures, 240 restaurants, 3 segments -> dashboard/insights.json
+$ pytest -q -m "part_f or foundation or security or part_d"
+273 passed, 1 skipped, 113 deselected, 1 warning in 8.15s
+$ pytest -q tests/test_part_e_api.py tests/test_part_e_packaging.py
+49 passed, 1 skipped, 1 warning in 20.58s
+```
