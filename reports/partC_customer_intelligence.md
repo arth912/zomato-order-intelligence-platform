@@ -50,6 +50,8 @@ Sizing only: city is not a clustering feature. Each cell is the customer count a
 | 1 | Occasional light users | 163 (19%) | 158 (19%) | 170 (20%) | 183 (22%) | 168 (20%) |
 | 2 | Frequent deal-seekers | 130 (21%) | 131 (21%) | 89 (14%) | 138 (22%) | 132 (21%) |
 
+Segment mix does not differ by city (chi-square test of independence on the counts above, chi-square p=0.25); each market holds roughly a fifth of every segment, so one playbook per segment fits all 5 cities.
+
 Saved pipeline: `models/segment_pipeline.joblib`; reloaded and re-predicted all 1,800 customers with identical labels (assertion passed).
 
 ## Stage 2 — Anomaly detection (abnormal baskets)
@@ -69,7 +71,7 @@ Hand-computed precision, recall and F1 equal scikit-learn's for every row (asser
 
 Detector chosen by **train** F1: c) IsolationForest (contamination 0.01). **anomaly F1 (test): 1.0000**.
 
-Uncertainty (exact Clopper–Pearson 95% intervals, test set): precision 26/26 = 1.000, 95% CI [0.868, 1.000]; recall 26/26 = 1.000, 95% CI [0.868, 1.000]. With only 26 true anomalies in test, a perfect score is compatible with a true recall as low as 0.87; a bootstrap would give the degenerate interval [1, 1].
+Uncertainty (exact Clopper–Pearson 95% intervals, test set): precision 26/26 = 1.000, 95% CI [0.868, 1.000]; recall 26/26 = 1.000, 95% CI [0.868, 1.000]. With only 26 true anomalies in test, a perfect score is compatible with a true precision or recall as low as 0.87; a bootstrap would give the degenerate interval [1, 1].
 
 Reading: the IQR fence on order value catches every injected basket but also flags legitimately large, high-tier orders (false positives). The robust z-score adds items and value per item, and IsolationForest looks at the joint shape of the three features; both cut the false positives.
 
@@ -122,7 +124,7 @@ Validation RMSE by factor count at reg=0.1:
 | 8 | 0.8057 |
 | 16 | 0.8111 |
 
-The smallest factor count wins. The ratings are generated from a low-rank user × cuisine taste, so 2 factors already hold the signal and extra factors only fit noise in a panel this sparse. At reg=1.0 the penalty shrinks every factor to zero and all factor counts give the same validation RMSE (1.1704 for every count), which is why that row is flat. The grid is the one fixed in spec C v1; it was not widened after seeing this, so the choice stays a validation choice.
+The smallest factor count wins, and it matches how the panel is generated (`data/generate_data.py`): each user belongs to one of three taste groups of roughly equal size and rates a restaurant high when its cuisine belongs to that group. That taste matrix (3×3 identity) has rank 3, but ALS models ratings after subtracting the global mean, and the identity minus the constant 1/3 has rank 2 (exactly for equal-size groups, almost exactly for the generator's random group sizes), so 2 factors is the true rank of the centred signal; extra factors only fit noise in a panel this sparse. At reg=1.0 the penalty shrinks every factor to zero and all factor counts give the same validation RMSE (1.1704 for every count), which is why that row is flat. The grid is the one fixed in spec C v1; it was not widened after seeing this, so the choice stays a validation choice.
 
 ### Test RMSE (reported once per model)
 
@@ -146,7 +148,7 @@ The smallest factor count wins. The ratings are generated from a low-rank user �
 
 Hit@5 = share of test users with at least one test rating ≥ 4 whose liked restaurant appears in their top-5 unseen recommendations (users unseen in train excluded). The random ranking row is the exact expected Hit@5 of picking 5 of each user's unseen restaurants at random. 95% CI: percentile bootstrap over test users (1,000 resamples, seed 42).
 
-ALS is 2.8× the random reference. The popularity baseline scores below random: the most-liked restaurants overall belong to one taste group, so for users in the other groups popularity recommends what they dislike. Personal taste, not overall popularity, drives the ratings here.
+ALS is 2.8× the random reference. The popularity baseline scores below random. Popularity carries no taste signal here: every cuisine has about the same share of ratings ≥ 4 (0.316–0.345), and popularity's top 5 span all 3 taste groups (North Indian, Pizza, Chinese, Biryani, Chinese). It falls below random through a selection effect of the random split: ranking by train counts of ratings ≥ 4 picks restaurants whose liked ratings fell mostly into train, so only 10%–16% of the top 5's liked ratings are left in test, against 20% over all restaurants. Personal taste, not overall popularity, drives the ratings here.
 
 ### Example recommendations (sample users, labelled by position only)
 

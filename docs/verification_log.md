@@ -310,3 +310,81 @@ thinking answered NONE); holdout OOS refusal 0.75 (target 0.80, an effect of the
 re-tuned on the holdout). Compact retries keep questions from being lost to the token limit but choose the
 document less well without thinking (1 of 3 retried answers cites the right document). Median `/assist` time
 not measured in this run. Status: Implemented, not Verified.
+
+## Part C — spec C v2, reporting depth (2026-12-18)
+
+Environment: Python 3.12, numpy 2.5.5, pandas 3.1.2, scikit-learn 1.9.1, scipy 1.18.1, pytest 9.2.0, bandit 1.9.4.
+
+Red first (REQ-C-12..14 tests, then the review's tighter report tests, written before the code changes):
+```
+8 failed, 6 passed in 1.12s
+```
+
+`PYTHONPATH=. python scripts/partC_intelligence.py` (run twice; the report was byte-identical between runs; `models/segment_pipeline.joblib` restored with `git checkout` because joblib rewrites identical models with different bytes):
+```
+segmentation: K=3 silhouette=0.706 seed ARI=1.0000 ward ARI=1.0000
+anomaly: best by train F1 = c) IsolationForest (contamination 0.01), test F1 = 1.0000
+chosen K=3 | anomaly F1=1.0000 | recommender RMSE=0.7102
+```
+
+New in the report: segment × city table from the saved pipeline with chi-square p=0.25 (mix does not differ by city);
+Clopper–Pearson 95% CI [0.868, 1.000] for test precision and recall (26/26); bootstrap 95% CIs for test RMSE
+(global mean 1.1751 [1.1571, 1.1946], bias baseline 1.1775 [1.1597, 1.1967], ALS 0.7102 [0.6950, 0.7259]) and Hit@5
+(popularity 0.0642 [0.049, 0.079], ALS 0.2332 [0.207, 0.260]); random-ranking Hit@5 0.0822 (analytic); the factors=2
+rank explanation; popularity below random explained by the measured split selection effect (top 5 keep 10%–16% of their
+liked ratings in test vs 20% overall; every cuisine has 0.316–0.345 of ratings ≥ 4). Headline numbers equal v1.
+
+`pytest -m part_c -v`:
+```
+tests/test_part_c_intelligence.py::test_segment_pipeline_scales_and_excludes_ids PASSED [  3%]
+tests/test_part_c_intelligence.py::test_k_sweep_picks_true_k_on_blobs PASSED [  6%]
+tests/test_part_c_intelligence.py::test_stability_and_ward_agreement PASSED [ 10%]
+tests/test_part_c_intelligence.py::test_profile_and_saved_pipeline_reload PASSED [ 13%]
+tests/test_part_c_intelligence.py::test_report_segmentation_sections PASSED [ 16%]
+tests/test_part_c_intelligence.py::test_anomaly_features_and_zero_items PASSED [ 20%]
+tests/test_part_c_intelligence.py::test_detectors_fit_on_train_only PASSED [ 23%]
+tests/test_part_c_intelligence.py::test_hand_f1_matches_sklearn PASSED   [ 26%]
+tests/test_part_c_intelligence.py::test_truth_used_only_for_scoring PASSED [ 30%]
+tests/test_part_c_intelligence.py::test_report_anomaly_table PASSED      [ 33%]
+tests/test_part_c_intelligence.py::test_split_and_sparsity PASSED        [ 36%]
+tests/test_part_c_intelligence.py::test_als_learns_interaction_and_handles_cold_start PASSED [ 40%]
+tests/test_part_c_intelligence.py::test_top_n_excludes_seen_and_hit_rate PASSED [ 43%]
+tests/test_part_c_intelligence.py::test_report_recommender_results PASSED [ 46%]
+tests/test_part_c_intelligence.py::test_report_has_limitations_and_no_raw_ids PASSED [ 50%]
+tests/test_part_c_intelligence.py::test_script_prints_summary_line PASSED [ 53%]
+tests/test_part_c_v2.py::test_segment_city_table_counts_and_shares PASSED [ 56%]
+tests/test_part_c_v2.py::test_segment_city_chi2_p_value PASSED           [ 60%]
+tests/test_part_c_v2.py::test_report_has_segment_city_table PASSED       [ 63%]
+tests/test_part_c_v2.py::test_segment_city_table_uses_saved_pipeline PASSED [ 66%]
+tests/test_part_c_v2.py::test_clopper_pearson_known_values PASSED        [ 70%]
+tests/test_part_c_v2.py::test_bootstrap_ci_contains_estimate_and_is_seeded PASSED [ 73%]
+tests/test_part_c_v2.py::test_hit_per_user_matches_hit_at_n PASSED       [ 76%]
+tests/test_part_c_v2.py::test_report_has_intervals PASSED                [ 80%]
+tests/test_part_c_v2.py::test_random_hit_is_analytic_expectation PASSED  [ 83%]
+tests/test_part_c_v2.py::test_report_has_random_reference_and_factor_explanation PASSED [ 86%]
+tests/test_part_c_v2.py::test_liked_share_helpers PASSED                 [ 90%]
+tests/test_part_c_v2.py::test_report_explains_popularity_below_random PASSED [ 93%]
+tests/test_part_c_v2.py::test_headline_numbers_unchanged PASSED          [ 96%]
+tests/test_part_c_v2.py::test_script_has_no_positional_hit_rows PASSED   [100%]
+====================== 30 passed, 312 deselected in 2.60s ======================
+```
+
+`pytest -m "foundation or security" -q`:
+```
+159 passed, 183 deselected, 1 warning in 3.42s
+```
+
+`python scripts/check_specs.py` / `python scripts/check_repo_policy.py`:
+```
+specs: OK
+repo policy: OK
+```
+
+`bandit -q -ll -r src scripts` (only bandit's own "Test in comment" warnings for `# nosec` notes elsewhere):
+```
+bandit exit 0
+```
+
+Acceptance criteria: silhouette 0.706 ≥ 0.30, seed ARI 1.0000 ≥ 0.90, anomaly test F1 1.0000 ≥ 0.80, ALS test RMSE
+0.7102 is 39.6% below the global mean (1.1751) and 39.7% below the bias baseline (1.1775), headline numbers identical
+to v1, new tables and intervals in the report. Spec C v2 → Verified.

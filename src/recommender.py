@@ -1,11 +1,20 @@
 """Part C Stage 3: rating prediction on the sparse panel (baselines and ALS matrix factorisation)."""
 from __future__ import annotations
 
+from math import comb
+from typing import Iterable, Protocol
+
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
 SEED = 42
+# Taste group of each cuisine, as paired in data/generate_data.py (group g likes cuisines 2g and 2g+1).
+TASTE_GROUP = {"North Indian": 0, "South Indian": 0, "Chinese": 1, "Biryani": 1, "Pizza": 2, "Desserts": 2}
+
+
+class Ranker(Protocol):
+    def top_n(self, user, seen: pd.DataFrame, n: int = 5) -> list: ...
 
 
 def sparsity(r: pd.DataFrame) -> float:
@@ -106,23 +115,22 @@ class ALS:
         return [cand[j] for j in np.argsort(-scores, kind="stable")[:n]]
 
 
-def hit_per_user(model, train: pd.DataFrame, test: pd.DataFrame, n: int = 5) -> np.ndarray:
+def hit_per_user(model: Ranker, train: pd.DataFrame, test: pd.DataFrame, n: int = 5) -> np.ndarray:
     """1/0 per test user (with a test rating >= 4 and seen in train): does a liked test item appear in the top-n?"""
     liked = test[test.rating >= 4].groupby("user_id").restaurant_id.apply(set)
     liked = liked[liked.index.isin(train.user_id.unique())]
     return np.array([bool(set(model.top_n(u, train, n)) & items) for u, items in liked.items()], dtype=float)
 
 
-def hit_at_n(model, train: pd.DataFrame, test: pd.DataFrame, n: int = 5) -> float:
+def hit_at_n(model: Ranker, train: pd.DataFrame, test: pd.DataFrame, n: int = 5) -> float:
     """Share of test users (with a test rating >= 4) for whom a liked test item appears in the model's top-n."""
     hits = hit_per_user(model, train, test, n)
     return float(np.mean(hits)) if len(hits) else 0.0
 
 
-def random_hit_at_n(train: pd.DataFrame, test: pd.DataFrame, n: int = 5, all_items=None) -> float:
+def random_hit_at_n(train: pd.DataFrame, test: pd.DataFrame, n: int = 5, all_items: Iterable | None = None) -> float:
     """Expected Hit@n of a uniformly random top-n over each user's unseen items (spec C v2, REQ-C-14).
     Same users as `hit_at_n`; P(hit) = 1 - C(U - L, n) / C(U, n), U unseen items, L liked test items."""
-    from math import comb
     items = set(all_items if all_items is not None else train.restaurant_id.unique())
     liked = test[test.rating >= 4].groupby("user_id").restaurant_id.apply(set)
     liked = liked[liked.index.isin(train.user_id.unique())]
@@ -134,3 +142,20 @@ def random_hit_at_n(train: pd.DataFrame, test: pd.DataFrame, n: int = 5, all_ite
         k = min(n, n_u)
         probs.append(0.0 if n_u == 0 else 1 - comb(n_u - l_u, k) / comb(n_u, k))
     return float(np.mean(probs)) if probs else 0.0
+
+
+def liked_rate_by(r: pd.DataFrame, key: pd.Series) -> pd.Series:
+    """Share of ratings >= 4 within each value of `key` (aligned with `r`), e.g. per cuisine."""
+    return (r.rating >= 4).groupby(np.asarray(key)).mean()
+
+
+def liked_test_share(train: pd.DataFrame, test: pd.DataFrame, items: Iterable | None = None) -> float:
+    """Share of the ratings >= 4 (on `items`, or all items) that fell into test rather than train.
+    Explains the popularity baseline: ranking by train counts of liked ratings favours restaurants whose
+    liked ratings landed mostly in train, leaving few of them to be hit in test (spec C v2, REQ-C-14)."""
+    tr, te = train[train.rating >= 4], test[test.rating >= 4]
+    if items is not None:
+        keep = set(items)
+        tr, te = tr[tr.restaurant_id.isin(keep)], te[te.restaurant_id.isin(keep)]
+    total = len(tr) + len(te)
+    return len(te) / total if total else 0.0

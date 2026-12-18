@@ -6,6 +6,7 @@ from typing import Iterable
 
 import numpy as np
 import pandas as pd
+from scipy.stats import chi2_contingency
 from sklearn.cluster import AgglomerativeClustering, KMeans
 from sklearn.metrics import adjusted_rand_score, silhouette_score
 from sklearn.pipeline import Pipeline
@@ -68,10 +69,16 @@ def profile(df: pd.DataFrame, labels: np.ndarray) -> pd.DataFrame:
     return prof.reset_index()
 
 
-def segment_city_table(df: pd.DataFrame, labels) -> pd.DataFrame:
+def segment_city_table(df: pd.DataFrame, labels: np.ndarray) -> pd.DataFrame:
     """Customers per segment and city, and each city's share of its segment (spec C v2, REQ-C-12).
     City is only used to size segments afterwards; it is not a clustering feature."""
     t = (pd.DataFrame({"segment": np.asarray(labels), "city": df["city"].to_numpy()})
          .groupby(["segment", "city"]).size().rename("customers").reset_index())
     t["share_of_segment"] = t.customers / t.groupby("segment").customers.transform("sum")
     return t
+
+
+def segment_city_chi2(df: pd.DataFrame, labels: np.ndarray) -> float:
+    """p-value of the chi-square test of independence between segment and city (spec C v2, REQ-C-12)."""
+    table = pd.crosstab(np.asarray(labels), df["city"].to_numpy())
+    return float(chi2_contingency(table).pvalue)
