@@ -1,4 +1,4 @@
-"""Part D v5 tests: thinking only for document selection, token-limit detection, one compact retry.
+"""Part D v5/v6 tests: thinking per task (v6 default: both answer steps), token-limit detection, one compact retry.
 REQ-D-24 REQ-D-27 REQ-D-28 REQ-D-29"""
 import json
 from pathlib import Path
@@ -56,9 +56,9 @@ def _fake_ollama(monkeypatch, message, done_reason="stop"):
     return require("src.llm").OllamaLLM(transport=httpx.MockTransport(handler)), seen
 
 
-# ---- REQ-D-24 (v5): thinking only for rag_select by default, configurable, per-call override -----
+# ---- REQ-D-24 (v6): thinking for rag_select and rag_answer by default, configurable, per-call override
 
-@pytest.mark.parametrize("task,think", [("rag_select", True), ("rag_answer", False), ("triage", False), ("judge", False)])
+@pytest.mark.parametrize("task,think", [("rag_select", True), ("rag_answer", True), ("triage", False), ("judge", False)])
 def test_default_think_tasks(monkeypatch, task, think):  # REQ-D-24
     monkeypatch.delenv("OLLAMA_THINK_TASKS", raising=False)
     monkeypatch.delenv("OLLAMA_THINK_MAX_TOKENS", raising=False)
@@ -69,11 +69,13 @@ def test_default_think_tasks(monkeypatch, task, think):  # REQ-D-24
 
 
 def test_think_tasks_and_cap_from_env(monkeypatch):  # REQ-D-24
-    monkeypatch.setenv("OLLAMA_THINK_TASKS", "rag_select, rag_answer")
+    monkeypatch.setenv("OLLAMA_THINK_TASKS", "rag_select")
     monkeypatch.setenv("OLLAMA_THINK_MAX_TOKENS", "3000")
     llm, seen = _fake_ollama(monkeypatch, {"content": "ok"})
     llm.complete("p", task="rag_answer")
-    assert seen[0]["think"] is True and seen[0]["options"]["num_predict"] == 3000
+    llm.complete("p", task="rag_select")
+    assert seen[0]["think"] is False and "num_predict" not in seen[0]["options"]
+    assert seen[1]["think"] is True and seen[1]["options"]["num_predict"] == 3000
 
 
 def test_think_override_off_sends_no_cap(monkeypatch):  # REQ-D-24
