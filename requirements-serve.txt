@@ -1,4 +1,4 @@
-# Serving image subset of requirements.txt (same pins). Part E spec REQ-E-15.
+# Serving image subset of requirements.txt (same pins). Part E spec REQ-E-15 (v3: no chromadb, REQ-E-26).
 # Both served models are scikit-learn pipelines (Lasso, LogisticRegression; the cancel pipeline is an imblearn
 # Pipeline object, so imbalanced-learn is needed to load it). No xgboost or torch.
 numpy==2.5.5
@@ -10,6 +10,6 @@ joblib==1.6.0
 fastapi==0.165.1
 uvicorn==0.55.0
 pydantic==2.14.4
-# /assist (REQ-E-19): Part D retrieval and its HTTP client for the optional local Qwen backend
-chromadb==1.5.9
+# /assist (REQ-E-19): HTTP client for the optional local Qwen backend. Retrieval for /assist is an in-memory
+# cosine index (REQ-E-26), so chromadb and its ~480 MB of dependencies stay out of the image.
 httpx==0.29.0
