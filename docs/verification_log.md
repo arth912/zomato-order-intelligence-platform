@@ -510,3 +510,61 @@ tests/test_part_c_v2.py::test_report_explains_popularity_below_random PASSED [ 9
 tests/test_part_c_v2.py::test_headline_numbers_unchanged PASSED          [ 96%]
 tests/test_part_c_v2.py::test_script_has_no_positional_hit_rows PASSED   [100%]
 ====================== 30 passed, 312 deselected in 2.60s ===============
+## Part E — spec E v3, size gate first and chromadb-free serving image (2026-12-18)
+
+Linux amd64 cloud machine, Docker 29.9.3. Edits after review: `joblib.load` is replaced by a raising stub in the
+size-fail tests, the memory-cap test uses the 2 GB cap of REQ-E-25, `MAX_IMAGE_MIB`/`image_size_ok` moved to
+`mlops/packaging.py`, `src/retrieval.py` gained `Embedder`/`Ranker` protocols. The image was rebuilt after these edits.
+
+REQ-E-25, oversized model (cancel pipeline padded with 25 MiB of zeros), `run_gates` in a child process, peak memory from
+`resource.getrusage(RUSAGE_CHILDREN).ru_maxrss` (Linux, KB):
+```
+files_present_and_small False 25.003
+eta_rmse_vs_baseline False skipped: size gate failed
+cancel_pr_auc_vs_prevalence False skipped: size gate failed
+cost_at_threshold_vs_0_5 False skipped: size gate failed
+smoke_predictions False skipped: size gate failed
+peak RSS of the oversized-model gate run: 146 MiB (ru_maxrss 149096 KB)
+```
+`test_oversized_gate_runs_under_memory_cap` runs the same case under `RLIMIT_AS` = 2 GB and passes.
+
+REQ-E-26/27, `PIP_CA_BUNDLE=$HOME/.ccr/ca-bundle.crt PYTHONPATH=. python scripts/partE_docker_smoke.py`:
+```
+docker build: OK in 2 s, image id sha256:f710a5c1c2d8
+image size: 644 MiB (675,277,172 bytes; limit < 1024 MiB: OK)
+image user: orderiq
+/health: 200 {'status': 'ok', 'model_versions': {'eta': '5e07c14dfc14', 'cancel': '835312e87fef'}, 'threshold': 0.12}
+/predict on 5 test rows: max abs difference vs in-process = 5.55e-17
+/assist: 200 doc_id=ZPOL-RF-01 refused=False
+smoke OK
+```
+(The build reused cached dependency layers; the first build of the v3 image, before the review edits, took 42 s and measured
+644 MiB, 675,264,143 bytes.) The v2 image was 1,128 MB with chromadb.
+
+`PSEUDONYM_KEY=<key> PYTHONPATH=. python scripts/partE_mlops.py` (before the review edits, which do not change gate logic):
+```
+gates=PASS | p95=25.0 ms | drift alerts=2/3 scenarios, S0 max PSI=0.0033 | max FPR gap=0.257 (payment_mode)
+```
+
+Checks after all edits (host, full suite, nothing deselected):
+```
+$ PYTHONPATH=. python -m pytest -q
+363 passed, 3 skipped, 1 warning in 25.40s
+SKIPPED tests/test_part_d_two_step.py:206: needs Ollama with the Qwen models and RUN_QWEN=1
+SKIPPED tests/test_part_e_compose.py:147: needs Docker and RUN_DOCKER=1
+SKIPPED tests/test_part_e_packaging.py:69: needs Docker and RUN_DOCKER=1 (slow image build)
+$ PYTHONPATH=. python scripts/check_specs.py
+specs: OK
+$ PYTHONPATH=. python scripts/check_repo_policy.py
+repo policy: OK
+$ bandit -q -ll -r src app mlops scripts guardrails
+(no findings, exit 0)
+$ PYTHONPATH=. python tests/api_checks.py
+all 13 API checks passed
+$ PYTHONPATH=. python scripts/check_submission.py
+SUBMISSION: remote branches other than main: claude/part-d-v5-compact-retry, claude/part-d-v6-model-revert, claude/part-e-docker-compose, claude/project-thread-jhzhpz, claude/project-thread-s10rh3, claude/project-thread-tr10r6
+submission: FAIL
+```
+`check_submission` fails only on the short-lived remote branches, which are merged and deleted before the deadline.
+Spec E v3 → Implemented (not Verified: the Compose + Qwen `/assist` run on the user's Mac, with the D v6 timing check,
+is still required).

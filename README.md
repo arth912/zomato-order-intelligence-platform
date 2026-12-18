@@ -10,7 +10,7 @@ Status (newest spec version in `specs/`; `PYTHONPATH=. python scripts/check_subm
 - Part B (predictive models): Verified
 - Part C (customer intelligence): Verified
 - Part D (support assistant, spec v6): Verified on local Qwen (qwen3:1.7b with qwen3-embedding:0.6b): 14 of 16 golden questions answered, 16 of 16 informal ones with an acceptable document, median /assist time 3.4 s. Two stub targets are missed and documented in the stub report.
-- Part E (serving, MLOps, responsible AI, spec v3): Implemented. The serving image is 644 MiB (target < 1 GB): `/assist` now ranks the 18 help-centre documents with an in-memory cosine index, so chromadb is no longer in the image. `docker compose` runs the API with Qwen and the whole pipeline in Docker. Verified needs one Compose run with Qwen on the Mac.
+- Part E (serving, MLOps, responsible AI, spec v3): Implemented. The serving image is 644 MiB (limit < 1,024 MiB, REQ-E-27): `/assist` now ranks the 18 help-centre documents with an in-memory cosine index, so chromadb is no longer in the image. `docker compose` runs the API with Qwen and the whole pipeline in Docker. Verified needs one Compose run with Qwen on the Mac.
 - The commit-history rule (12+ commits on 8+ days in 1–20 Dec 2026) and the main-only rule are checked by `scripts/check_submission.py`.
 
 ## How this project is run (spec-driven)
@@ -135,10 +135,10 @@ Other files:
 
 ## Known limitations (Part D assistant)
 
-- **Short questions and a small model.** qwen3:1.7b sometimes refuses a very short phrasing ("order is 45 mins late, do i get anything") that it answers when the question is a little longer. Rephrasing with one more detail, or handing off to an agent, is the mitigation; a larger Qwen would help but needs more memory.
+- **Short questions and a small model.** qwen3:1.7b sometimes refuses a very short phrasing ("order is 45 mins late, do i get anything"), seen in a manual `/assist` call on the user's Mac on 2026-12-17 (qwen3:1.7b); the dev-set phrasing "…for this delay??" is answered (Qwen report, informal question 5). Rephrasing with one more detail, or handing off to an agent, is the mitigation; a larger Qwen would help but needs more memory.
 - **Three golden questions miss in retrieval.** The expected document is outside the hybrid top 3 for golden #1 (lexical rank 8, dense 10, hybrid 9), #5 (13, 1, 6) and #10 (12, 1, 5) in the Qwen run, so #1 and #10 are refused and #5 cites another policy. They are left as honest results: changing retrieval for known golden questions is forbidden by REQ-D-6.
 - **Judge noise.** The LLM judge grades groundedness, not correctness, and is noisy: golden #8 was answered with the expected document but scored 1/1/1.
-- **Future work.** On the 16 informal development questions only, a character n-gram (3–5) TF-IDF lexical retriever reaches Hit@3 16/16 against 12/16 for the word n-gram one. It was found after the golden misses were known, so adopting it needs a new spec version, fresh non-golden questions and a new Qwen run.
+- **Future work.** An exploratory check on the informal development questions looked better with a character n-gram (3–5) TF-IDF lexical retriever than with the word n-gram one. It was found after the golden misses were known and is not backed by repo code, so adopting it needs a new spec version, fresh non-golden questions and a Qwen run.
 
 ## Submission
 

@@ -19,7 +19,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from mlops.pipeline_gates import MAX_IMAGE_MIB, image_size_ok  # noqa: E402
+from mlops.packaging import MAX_IMAGE_MIB, image_size_ok  # noqa: E402
 from mlops.replay import order_payload  # noqa: E402
 
 IMAGE, NAME, PORT = "orderiq:smoke", "orderiq-smoke", 18000

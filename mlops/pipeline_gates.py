@@ -26,13 +26,7 @@ MAX_MB = 25.0
 ETA_RATIO_LIMIT = 0.70
 PR_AUC_LIFT = 2.0
 ETA_RANGE = (5.0, 180.0)
-MAX_IMAGE_MIB = 1024          # serving image limit (spec E v3, REQ-E-27)
 SKIPPED = "skipped: size gate failed"
-
-
-def image_size_ok(size_bytes: int) -> bool:
-    """True when a Docker image of `size_bytes` is under the 1,024 MiB serving-image limit (REQ-E-27)."""
-    return size_bytes < MAX_IMAGE_MIB * 2**20
 
 
 def _gate(name: str, passed: bool, value, limit) -> dict:

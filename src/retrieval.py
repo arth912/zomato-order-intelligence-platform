@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Protocol
 
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -22,16 +23,30 @@ RRF_K = 60
 COLLECTION = "help_center"
 
 
+class Embedder(Protocol):
+    """`HashedNgramEmbedder` (stub) or `OllamaEmbedder` (Qwen): a name and L2-normalised vectors."""
+
+    name: str
+
+    def embed(self, texts: list[str]) -> np.ndarray: ...
+
+
+class Ranker(Protocol):
+    """Anything that ranks all help-centre documents for a query: (doc_id, score), best first."""
+
+    def rank(self, query: str) -> list[tuple[str, float]]: ...
+
+
 def _doc_text(d: dict) -> str:
     return f"{d['doc_id']} {d['text']}"
 
 
-def collection_name(embedder) -> str:
+def collection_name(embedder: Embedder) -> str:
     """One collection per embedder, so stub and Qwen vectors are never mixed (spec D v2, REQ-D-17)."""
     return f"{COLLECTION}__{re.sub(r'[^a-zA-Z0-9._-]', '-', embedder.name)}"
 
 
-def build_index(docs: list[dict], path: str | Path, embedder=None):
+def build_index(docs: list[dict], path: str | Path, embedder: Embedder | None = None):
     """Create or update the embedder's persistent Chroma collection; upsert keeps a rebuild idempotent."""
     import chromadb  # lazy: only Part D's evaluation and index scripts need Chroma (spec E v3, REQ-E-26)
     from chromadb.config import Settings
@@ -63,7 +78,7 @@ class LexicalRetriever:
 class DenseRetriever:
     name = "(b) dense (Chroma, cosine)"
 
-    def __init__(self, collection, embedder=None) -> None:
+    def __init__(self, collection, embedder: Embedder | None = None) -> None:
         self.coll = collection
         self.emb = embedder or HashedNgramEmbedder()
 
@@ -74,10 +89,11 @@ class DenseRetriever:
 
 class InMemoryDenseRetriever:
     """Exact cosine search over the help-centre embeddings, held in memory and never written to disk
-    (spec E v3, REQ-E-26). Scores equal `DenseRetriever`'s (1 - Chroma cosine distance) up to float error."""
+    (spec E v3, REQ-E-26). Scores equal `DenseRetriever`'s (1 - Chroma cosine distance) up to float error;
+    ties keep document order (stable sort), while Chroma may order exact ties differently."""
     name = "(b) dense (in-memory, cosine)"
 
-    def __init__(self, docs: list[dict], embedder=None) -> None:
+    def __init__(self, docs: list[dict], embedder: Embedder | None = None) -> None:
         self.emb = embedder or HashedNgramEmbedder()
         self.ids = [d["doc_id"] for d in docs]
         self.mat = self._unit(np.asarray(self.emb.embed([_doc_text(d) for d in docs]), dtype=np.float64))
@@ -106,7 +122,7 @@ def rrf(rankings: list[list[str]], k: int = RRF_K) -> list[tuple[str, float]]:
 class HybridRetriever:
     name = "(c) hybrid RRF"
 
-    def __init__(self, lexical: LexicalRetriever, dense: DenseRetriever, k: int = RRF_K) -> None:
+    def __init__(self, lexical: LexicalRetriever, dense: Ranker, k: int = RRF_K) -> None:
         self.lexical, self.dense, self.k = lexical, dense, k
 
     def rank(self, query: str) -> list[tuple[str, float]]:
