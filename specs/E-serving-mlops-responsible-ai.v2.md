@@ -1,5 +1,5 @@
 # Part E: Serving, MLOps and responsible AI — API, gates, monitoring, drift, fairness, Docker (16 marks)
-Spec-ID: E-serving-mlops-responsible-ai        Version: 2        Status: Implemented
+Spec-ID: E-serving-mlops-responsible-ai        Version: 2        Status: Superseded by v3
 Supersedes: v1
 Brief: Part E (serving, MLOps, responsible AI, packaging)
 
