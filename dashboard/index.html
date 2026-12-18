@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrderIQ Kitchen Console</title>
+<meta name="description" content="Delivery time, cancellation risk and support answers from the OrderIQ models. Synthetic data.">
+<link rel="stylesheet" href="styles.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="wrap topbar-row">
+    <div class="brand"><span class="wordmark">orderiq</span><span class="tag tag-ok">KITCHEN</span></div>
+    <label class="city">
+      <span class="sr">City</span>
+      <select name="city" form="order-form" required>
+        <option value="Mumbai">Mumbai</option>
+        <option value="Bengaluru">Bengaluru</option>
+        <option value="Delhi">Delhi</option>
+        <option value="Hyderabad">Hyderabad</option>
+        <option value="Pune">Pune</option>
+      </select>
+    </label>
+    <form class="search" id="search-form" role="search">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      <label class="sr" for="search">Search restaurants</label>
+      <input id="search" type="search" autocomplete="off" placeholder="Search 240 restaurants by ID or cuisine">
+    </form>
+    <span class="status" id="api-status" role="status"><span class="status-dot"></span><span id="api-status-text">Checking API…</span></span>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <nav class="chips" aria-label="Sections">
+    <button type="button" class="chip" data-tab="today" aria-current="page"><span class="dot"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg></span>Today</button>
+    <button type="button" class="chip" data-tab="check"><span class="dot"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 7v5l3 2"></path><circle cx="12" cy="12" r="9"></circle></svg></span>Check order</button>
+    <button type="button" class="chip" data-tab="whatif"><span class="dot"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4"></path></svg></span>What-ifs</button>
+    <button type="button" class="chip" data-tab="help"><span class="dot"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg></span>Help bot</button>
+    <button type="button" class="chip" data-tab="report"><span class="dot"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg></span>Model report</button>
+  </nav>
+
+  <!-- Today -->
+  <section id="tab-today" class="tab">
+    <div class="hero">
+      <div class="hero-copy">
+        <span class="kicker">TONIGHT'S KITCHEN</span>
+        <h1>Know the wait before the customer asks.</h1>
+        <p>Delivery time, cancellation risk and help answers from the saved models, for 240 restaurants across 5 cities.</p>
+        <div class="row">
+          <button type="button" class="btn btn-light" data-go="check">Check an order</button>
+          <button type="button" class="btn btn-outline-light" data-go="whatif">Try what-ifs</button>
+        </div>
+      </div>
+      <div class="coupons">
+        <div class="coupon"><strong id="c-eta">–</strong><span id="c-eta-sub">typical ETA miss (RMSE)</span></div>
+        <div class="coupon"><strong id="c-thr">–</strong><span>risk line where an order gets flagged</span></div>
+        <div class="coupon"><strong id="c-hit">–</strong><span>help questions find the right policy in the top 3</span></div>
+        <div class="coupon"><strong id="c-p95">–</strong><span>to answer, 95 times in 100</span></div>
+      </div>
+    </div>
+
+    <div class="section-head"><h2>Top-rated restaurants</h2><span class="muted small">Synthetic restaurant IDs, no real names</span></div>
+    <div class="cards" id="restaurant-cards"></div>
+
+    <div class="section-head"><h2>Who's ordering</h2><span class="muted small" id="seg-note"></span></div>
+    <div class="grid3" id="segment-cards"></div>
+  </section>
+
+  <!-- Check order -->
+  <section id="tab-check" class="tab" hidden>
+    <div class="split">
+      <form id="order-form" class="stack" novalidate>
+        <div class="card rest-pick">
+          <div class="rest-badge" id="rest-badge">#</div>
+          <div class="grow">
+            <label for="restaurant_id" class="label">Restaurant</label>
+            <select id="restaurant_id" name="restaurant_id" required></select>
+            <span class="muted small" id="rest-meta"></span>
+          </div>
+        </div>
+
+        <div class="card stack">
+          <h2 class="h3">Order details</h2>
+          <div class="between">
+            <span class="label" id="items-label">Items</span>
+            <div class="stepper" role="group" aria-labelledby="items-label">
+              <button type="button" id="items-less" aria-label="Fewer items">−</button>
+              <input id="items" name="items" type="number" min="1" max="50" step="1" value="3" required aria-labelledby="items-label">
+              <button type="button" id="items-more" aria-label="More items">+</button>
+            </div>
+          </div>
+          <div class="fields">
+            <label class="label">Bill value, ₹<input name="order_value_inr" type="number" min="1" max="50000" step="any" value="640" required></label>
+            <label class="label"><span>Distance, km <span class="muted">(optional)</span></span><input name="distance_km" type="number" min="0" max="50" step="any" value="4.2"></label>
+            <label class="label"><span>Rider's orders <span class="muted">(optional)</span></span><input name="rider_load" type="number" min="0" max="20" step="any" value="1"></label>
+            <label class="label">Order time<input name="order_ts" type="datetime-local" value="2026-12-18T20:00" required></label>
+          </div>
+          <fieldset>
+            <legend class="label">Weather outside</legend>
+            <div class="pills">
+              <label class="pill"><input type="radio" name="weather" value="clear" checked><span>Clear</span></label>
+              <label class="pill"><input type="radio" name="weather" value="rain"><span>Rain</span></label>
+              <label class="pill"><input type="radio" name="weather" value="heavy_rain"><span>Heavy rain</span></label>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="card stack">
+          <h2 class="h3">Payment method</h2>
+          <fieldset class="pays">
+            <legend class="sr">Payment method</legend>
+            <label class="pay"><input type="radio" name="payment_mode" value="upi" checked><span>UPI</span></label>
+            <label class="pay"><input type="radio" name="payment_mode" value="card"><span>Credit / debit card</span></label>
+            <label class="pay"><input type="radio" name="payment_mode" value="cod"><span>Cash on delivery</span></label>
+            <label class="pay"><input type="radio" name="payment_mode" value="wallet"><span>Wallet</span></label>
+          </fieldset>
+          <label class="promo">Promo code applied<input type="checkbox" name="promo_used" value="1"></label>
+        </div>
+
+        <p class="error" id="form-error" role="alert" hidden></p>
+        <button type="submit" class="btn btn-brand btn-big" id="predict-btn">Predict this order</button>
+      </form>
+
+      <aside class="stack" aria-live="polite">
+        <div class="card track">
+          <div class="track-head" id="eta-head">
+            <span id="eta-kicker">Not predicted yet</span>
+            <strong id="eta-text">Fill the order and tap Predict</strong>
+            <span id="eta-sub">usually within ±– min</span>
+          </div>
+          <ol class="steps" id="steps">
+            <li><span class="step-dot"></span><span class="grow">Order placed</span><span class="muted" id="t-placed">–</span></li>
+            <li><span class="step-dot"></span><span class="grow">Kitchen preparing</span><span class="muted" id="t-prep">–</span></li>
+            <li><span class="step-dot"></span><span class="grow">Rider picks up</span><span class="muted" id="t-pick">–</span></li>
+            <li><span class="step-dot"></span><span class="grow">Delivered</span><span class="muted" id="t-drop">–</span></li>
+          </ol>
+        </div>
+        <div class="card health" id="health-card">
+          <div class="between"><span class="h3">Order health</span><strong class="risk-num" id="risk-text">–</strong></div>
+          <div class="meter" aria-hidden="true"><div class="meter-fill" id="risk-bar"></div><div class="meter-mark" id="risk-mark"></div></div>
+          <span id="risk-verdict">Cancellation chance appears here, against the decision line.</span>
+        </div>
+        <div class="card stack">
+          <div class="between"><h2 class="h3">Recent checks</h2><button type="button" class="btn-link" id="clear-history">Clear</button></div>
+          <p class="muted small">Kept in this tab only and gone when you close it.</p>
+          <div class="scroll"><table class="t"><thead><tr><th scope="col">Restaurant</th><th scope="col">Time</th><th scope="col">ETA</th><th scope="col">Risk</th></tr></thead><tbody id="history-rows"></tbody></table></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- What-ifs -->
+  <section id="tab-whatif" class="tab stack" hidden>
+    <div class="between wrap-row">
+      <div><h1 class="h1">What if it rains?</h1><p class="muted">Your current order from Check order, with one thing changed at a time. Every row comes back from one batch call.</p></div>
+      <button type="button" class="btn btn-brand" id="whatif-btn">Run what-ifs</button>
+    </div>
+    <p class="error" id="whatif-error" role="alert" hidden></p>
+    <div class="card flush scroll">
+      <table class="t">
+        <thead><tr><th scope="col">If…</th><th scope="col">Arrives in</th><th scope="col">Change</th><th scope="col">Cancel risk</th><th scope="col">Change</th><th scope="col">Verdict</th></tr></thead>
+        <tbody id="whatif-rows"><tr><td colspan="6" class="muted">Tap “Run what-ifs” to compare.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Help bot -->
+  <section id="tab-help" class="tab" hidden>
+    <div class="chat card flush">
+      <div class="chat-head"><strong>Help &amp; support</strong><span>Answers come only from the 18 help-centre policies</span></div>
+      <div class="chat-log" id="chat-log" aria-live="polite">
+        <div class="bubble bot">Hi! Ask me about orders, refunds, payments or delivery.</div>
+      </div>
+      <div class="pills quick">
+        <button type="button" class="pill-btn" data-q="My order was cancelled after I paid by UPI. When do I get my refund?">Where is my refund?</button>
+        <button type="button" class="pill-btn" data-q="My order is very late. What can I do?">Order is late</button>
+        <button type="button" class="pill-btn" data-q="I received the wrong item in my order.">Wrong item delivered</button>
+      </div>
+      <form class="chat-form" id="chat-form">
+        <label class="sr" for="chat-input">Your question</label>
+        <input id="chat-input" maxlength="1000" autocomplete="off" placeholder="Type your question">
+        <button type="submit" class="btn btn-brand">Send</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Model report -->
+  <section id="tab-report" class="tab stack" hidden>
+    <div><h1 class="h1">How good are the models?</h1><p class="muted">Offline results, each rebuilt by a script from the file shown.</p></div>
+    <div class="card flush scroll">
+      <table class="t">
+        <thead><tr><th scope="col">What we measured</th><th scope="col">Result</th><th scope="col">Source</th></tr></thead>
+        <tbody id="figure-rows"></tbody>
+      </table>
+    </div>
+    <div class="grid2">
+      <div class="card stack">
+        <h2 class="h3">Live API</h2>
+        <dl class="kv" id="health-kv"><dt>Status</dt><dd>checking…</dd></dl>
+      </div>
+      <form class="card stack" id="api-form">
+        <h2 class="h3">API address</h2>
+        <p class="muted small">Leave empty when this page is served by the API itself. Set it when the page is hosted elsewhere; the API must list this page's origin in DASHBOARD_ORIGINS.</p>
+        <label class="sr" for="api-base">API address</label>
+        <input id="api-base" placeholder="same origin" autocomplete="off">
+        <div class="row"><button type="submit" class="btn btn-brand">Save</button><span class="muted small" id="api-saved"></span></div>
+      </form>
+    </div>
+  </section>
+
+  <footer class="foot">Synthetic data only. Predictions help a person decide; they never cancel or refund an order on their own.</footer>
+</main>
+
+<script type="application/json" id="defaults">
+{"restaurant_id": 6, "order_ts": "2026-12-18T20:00:00", "city": "Mumbai", "items": 3, "order_value_inr": 640, "distance_km": 4.2, "rider_load": 1, "weather": "clear", "payment_mode": "upi", "promo_used": 0}
+</script>
+<script type="application/json" id="presets">
+[
+ {"id": "heavy_rain", "label": "Heavy rain", "set": {"weather": "heavy_rain"}},
+ {"id": "dinner_rush", "label": "Dinner rush, 8 pm", "set": {"time": "20:00"}},
+ {"id": "late_night", "label": "Late night, 11:30 pm", "set": {"time": "23:30"}},
+ {"id": "promo_on", "label": "Promo applied", "set": {"promo_used": 1}},
+ {"id": "long_distance", "label": "9 km away", "set": {"distance_km": 9}},
+ {"id": "large_order", "label": "Large order, 12 items, ₹2,400", "set": {"items": 12, "order_value_inr": 2400}}
+]
+</script>
+</body>
+</html>
