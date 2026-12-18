@@ -1,5 +1,5 @@
-# Part F: OrderIQ Console — a themed web dashboard over the served API and the project findings
-Spec-ID: F-ops-dashboard        Version: 1        Status: Draft
+# Part F: OrderIQ Kitchen Console — a food-app style web dashboard over the served API and the project findings
+Spec-ID: F-ops-dashboard        Version: 1        Status: Implemented
 Supersedes: none
 Brief: extension beyond Parts A–E (presentation layer; adds no new model)
 
@@ -12,20 +12,21 @@ colleague's dashboard for the same brief, but with its own identity and layout, 
 | | Colleague's dashboard | OrderIQ Console (this spec) |
 |---|---|---|
 | Stack | Next.js app with a build step, images and mascots | plain HTML, CSS and JavaScript, no build, no images, no external requests |
-| Look | white and red, brand logo, left sidebar | "Midnight Masala": dark ink-navy surfaces, saffron accent, mint for safe, coral for risk; a light "Chai" mode on cream paper |
-| Layout | sidebar + card grid | top bar with section tabs, a status strip, dense two-column "console" panels with tabular numbers |
-| Name | product brand | "OrderIQ Console" (the repo's own name; no third-party brand marks) |
+| Look | white and red, brand logo and mascots, left sidebar | food-delivery app feel with its own palette: warm cream ground, tomato-red `#D23B1B` banner and buttons, green rating badges, dashed "coupon" stat tiles, lowercase `orderiq` wordmark in text |
+| Layout | sidebar + card grid | delivery-app header (city picker, restaurant search, API status), round category icons as section navigation, restaurant cards, a checkout-style order form and an order-tracking style result |
+| Name | product brand | "OrderIQ Kitchen Console" (the repo's own name; no third-party names, logos or brand colours copied) |
 | Scenarios | one request per scenario | one `POST /predict/batch` call for all scenarios, shown as a delta table against the base order |
 
-Because the repo is text only (CLAUDE.md §5), the console is a handful of text files. Icons are inline
-SVG paths inside the HTML/JS (no `.svg` files), fonts are the system stack, and every number on the
+The approved look is the design mock-up "OrderIQ Console design" (food-app version, approved by the user on
+2026-12-18). Because the repo is text only (CLAUDE.md §5), the console is a handful of text files. Icons are inline
+SVG paths inside the HTML/JS (no `.svg` files), fonts are the system stack (no web-font download), and every number on the
 Insights page comes from a re-runnable script.
 
 ### Components
 | File | Role |
 |---|---|
-| `dashboard/index.html` | single page: top bar, status strip, sections Overview, Delivery ETA, Cancellation risk, What-if, Support, Insights, System |
-| `dashboard/styles.css` | theme tokens (CSS custom properties) for dark "Midnight Masala" and light "Chai", components, responsive layout |
+| `dashboard/index.html` | single page: header, round section icons, sections Today, Check order, What-ifs, Help bot, Model report |
+| `dashboard/styles.css` | theme tokens (CSS custom properties), components, responsive layout |
 | `dashboard/app.js` | hash router, API client, forms, rendering; no dependencies |
 | `dashboard/insights.json` | generated: offline findings and the restaurant list for the picker |
 | `src/dashboard_data.py` | builds `insights.json` from repo files (experiment log, threshold file, data CSVs, saved models, report summary lines) |
@@ -43,8 +44,8 @@ GET /health ─► status strip + System section (model versions, threshold)
 
 ## Requirements
 - REQ-F-1: `dashboard/` holds only `index.html`, `styles.css`, `app.js` and `insights.json`; none contains an `http://` or `https://` URL, a `<script src>` or `<link href>` pointing outside the folder, or a reference to an image file, and `scripts/check_repo_policy.py` scans `.html`, `.css` and `.js` files for external URLs.
-- REQ-F-2: `styles.css` defines both themes as CSS custom properties: a dark default (`:root`) and a light theme (`[data-theme="light"]`) with the same token names; the user's choice is kept in `localStorage` under `orderiq.theme` and the page also respects `prefers-color-scheme` when no choice is stored.
-- REQ-F-3: Text and accent tokens in both themes meet WCAG AA contrast (≥ 4.5:1 for body text and ≥ 3:1 for accent and status colours against the surface they sit on), checked by a test that parses the tokens.
+- REQ-F-2: `styles.css` defines the theme once as CSS custom properties in `:root` (`--bg`, `--surface`, `--line`, `--ink`, `--muted`, `--brand`, `--brand-ink`, `--ok`, `--warn`, `--risk`) and every colour in the rest of the file uses a token (no hex literal outside `:root`); fonts are a system stack with no `@font-face` or `@import`.
+- REQ-F-3: Text pairs meet WCAG AA 4.5:1, checked by a test that parses the tokens: `--ink` and `--muted` on `--bg` and `--surface`; white on `--brand`, `--ok` and `--risk`; `--brand-ink`, `--ok`, `--warn` and `--risk` on `--surface`.
 - REQ-F-4: The order form's fields, enumerations and bounds equal `app/schemas.py` `OrderRequest` (cities, weather, payment modes, promo, items 1–50, order value > 0 and ≤ 50,000, distance 0–50 or empty, rider load 0–20 or empty), checked by a test that reads the form's attributes and the Pydantic model.
 - REQ-F-5: The console calls only `GET /health`, `POST /predict`, `POST /predict/batch` and `POST /assist` on one configurable API base (default: same origin); it renders server values as text (no `innerHTML` with response data) and shows the API's 422 field messages without echoing the request.
 - REQ-F-6: The What-if section sends the base order plus up to 6 presets (heavy rain, dinner rush 20:00, late night 23:30, promo on, long distance 9 km, large order 12 items ₹2,400) in one `POST /predict/batch` call and shows each scenario's ETA and cancellation probability with its change from the base.
@@ -53,12 +54,12 @@ GET /health ─► status strip + System section (model versions, threshold)
 - REQ-F-9: `GET /ui/` on the API returns `index.html` with a `Content-Security-Policy` that allows scripts, styles and connections from `'self'` only (plus `DASHBOARD_ORIGINS` for `connect-src` when an external API base is configured); the existing `/health`, `/predict`, `/predict/batch` and `/assist` behaviour and tests are unchanged.
 - REQ-F-10: CORS is off unless `DASHBOARD_ORIGINS` lists exact origins; a request from an unlisted origin gets no `Access-Control-Allow-Origin` header, and wildcards are rejected at startup.
 - REQ-F-11: Prediction history is kept only in `sessionStorage` (cleared when the tab closes), holds model inputs and outputs only, and has a "Clear" button; nothing is sent anywhere except the API calls in REQ-F-5.
-- REQ-F-12: A headless-browser smoke test (Playwright, skipped if Chromium is not installed) loads `/ui/` from a TestClient-backed server, switches theme, submits the default order and sees an ETA and a risk result with no console errors.
+- REQ-F-12: A headless-browser smoke test (Playwright, skipped if Chromium is not installed) loads `/ui/` from a locally started API, opens "Check order", submits the default order and sees an ETA and a risk result with no console errors.
 
 ## Acceptance criteria
 - `pytest -m part_f` passes; `scripts/check_specs.py` and `scripts/check_repo_policy.py` print OK.
 - The full existing suite (`make test`) still passes with no change to Part A–E tests.
-- Opening `/ui/` with the API running shows the console in the dark theme; the theme toggle switches to light and survives a reload.
+- Opening `/ui/` with the API running shows the console in the approved food-app look, and a default order returns an ETA and a cancellation result.
 - Real command output for the above is pasted into `docs/verification_log.md`.
 
 ## Test mapping

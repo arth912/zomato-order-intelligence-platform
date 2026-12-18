@@ -4,6 +4,8 @@ Newest first. Every spec creation, version bump or status change gets a line.
 
 | Date | Spec | Version | Change |
 |---|---|---|---|
+| 2026-12-18 | F | v1 | Status Implemented: 51 part_f tests pass incl. a headless-browser smoke test; specs and policy OK; not Verified until `make test` runs with torch (2 Part B torch tests and 1 memory-heavy Part E test could not run here); evidence in docs/verification_log.md |
+| 2026-12-18 | F | v1 | Status Approved by the user after revising the look to the food-app style mock-up (light warm theme, no dark mode) |
 | 2026-12-18 | F | v1 | Created as Draft: OrderIQ Console web dashboard (own theme) over the served API and project findings; awaiting approval |
 | 2026-12-18 | D | v5 | Status Implemented: thinking-token cap fix and one compact retry; Qwen golden answered 0/16 → 14/16 (13 with the expected document, 0 model_truncated), informal 14/16 answered, 13 acceptable; 110 part_d tests pass; not Verified: informal target (13 < 14), the user's 2026-12-17 question (refused) and holdout OOS refusal (0.75 < 0.80) missed; evidence in docs/verification_log.md |
 | 2026-12-18 | D | v5 | Created and Approved by the user's decision: qwen3.5:2b ran out of its 1,024 thinking tokens (0/16 golden answered, all hidden as model_refused); thinking now only for rag_select (cap 2,048, both in .env), a reply cut off by the token limit raises LLMTruncated and the step is retried once in compact form (thinking off, shortened documents), else refused as model_truncated (REQ-D-24 changed, REQ-D-27..29 new); v4 marked Superseded by v5 |
