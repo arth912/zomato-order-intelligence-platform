@@ -153,8 +153,8 @@ def test_user_question_answered_with_stub(stack):  # REQ-D-22 REQ-D-23 REQ-D-25
 
 # ---- REQ-D-24: thinking only for the two answer steps --------------------------------------------
 
-@pytest.mark.parametrize("task,think", [("rag_select", True), ("rag_answer", False), ("triage", False), ("judge", False)])
-def test_think_flag_per_task(monkeypatch, task, think):  # REQ-D-24 (v5: rag_answer runs without thinking)
+@pytest.mark.parametrize("task,think", [("rag_select", True), ("rag_answer", True), ("triage", False), ("judge", False)])
+def test_think_flag_per_task(monkeypatch, task, think):  # REQ-D-24 (v6: both answer steps think, as in v3)
     monkeypatch.setenv("OLLAMA_URL", "http://127.0.0.1:11434")
     monkeypatch.delenv("OLLAMA_THINK_TASKS", raising=False)
     monkeypatch.delenv("OLLAMA_THINK_MAX_TOKENS", raising=False)

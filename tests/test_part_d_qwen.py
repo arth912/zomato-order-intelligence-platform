@@ -18,7 +18,7 @@ LOOPBACK = "http://127.0.0.1:11434"
 class FakeOllama:
     """Records requests and answers like Ollama's chat, embed, tags and version endpoints."""
 
-    def __init__(self, reply="Category: refund", models=("qwen3.5:2b", "qwen3-embedding:4b")):
+    def __init__(self, reply="Category: refund", models=("qwen3:1.7b", "qwen3-embedding:0.6b")):
         self.reply, self.models, self.requests = reply, list(models), []
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
@@ -51,7 +51,7 @@ def test_chat_request_shape_and_reply(env):  # REQ-D-16
     llm = llm_mod.OllamaLLM(transport=httpx.MockTransport(fake))
     assert llm.complete("classify this", task="triage") == "Category: account"
     path, body = fake.requests[-1]
-    assert path == "/api/chat" and body["model"] == "qwen3.5:2b" and body["stream"] is False
+    assert path == "/api/chat" and body["model"] == "qwen3:1.7b" and body["stream"] is False
     assert body["messages"] == [{"role": "user", "content": "classify this"}]
     assert body["options"]["temperature"] == 0 and body["options"]["seed"] == 42 and body["think"] is False
 
@@ -77,7 +77,7 @@ def test_embedder_normalised_and_separate_collections(env, tmp_path):  # REQ-D-1
     emb = e.OllamaEmbedder(transport=httpx.MockTransport(fake))
     v = emb.embed(["refund please", "late"])
     assert v.shape == (2, 3) and np.allclose(np.linalg.norm(v, axis=1), 1.0)
-    assert fake.requests[-1][1]["model"] == "qwen3-embedding:4b"
+    assert fake.requests[-1][1]["model"] == "qwen3-embedding:0.6b"
     hashed = e.HashedNgramEmbedder()
     assert r.collection_name(emb) != r.collection_name(hashed)
     c1 = r.build_index(DOCS, tmp_path, hashed)
@@ -92,10 +92,10 @@ def test_missing_model_and_unreachable_server_fail_loudly(env):  # REQ-D-18
     e = require("src.embeddings")
     o = require("src.ollama")
     llm = llm_mod.OllamaLLM(transport=httpx.MockTransport(FakeOllama(models=["llama3:8b"])))
-    with pytest.raises(o.OllamaError, match="ollama pull qwen3.5:2b"):
+    with pytest.raises(o.OllamaError, match="ollama pull qwen3:1.7b"):
         llm.check_ready()
-    emb = e.OllamaEmbedder(transport=httpx.MockTransport(FakeOllama(models=["qwen3.5:2b"])))
-    with pytest.raises(o.OllamaError, match="ollama pull qwen3-embedding:4b"):
+    emb = e.OllamaEmbedder(transport=httpx.MockTransport(FakeOllama(models=["qwen3:1.7b"])))
+    with pytest.raises(o.OllamaError, match="ollama pull qwen3-embedding:0.6b"):
         emb.check_ready()
 
     def down(request):

@@ -2,7 +2,7 @@
 
 Backend: stub (keyword/overlap stub LLM, hashed character 3-5-gram embeddings (384-d)).
 
-Spec: `specs/D-support-assistant.v5.md`. Reproduce: `PYTHONPATH=. python scripts/partD_build_index.py --backend stub` then `PYTHONPATH=. python scripts/partD_assistant_eval.py --backend stub`. Seed 42.
+Spec: `specs/D-support-assistant.v6.md`. Reproduce: `PYTHONPATH=. python scripts/partD_build_index.py --backend stub` then `PYTHONPATH=. python scripts/partD_assistant_eval.py --backend stub`. Seed 42.
 
 ## Free-path disclaimer
 
