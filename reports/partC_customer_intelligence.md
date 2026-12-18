@@ -1,6 +1,6 @@
 # Part C — Customer intelligence
 
-Spec: `specs/C-customer-intelligence.v1.md`. Re-run: `PYTHONPATH=. python scripts/partC_intelligence.py` (seed 42).
+Spec: `specs/C-customer-intelligence.v2.md`. Re-run: `PYTHONPATH=. python scripts/partC_intelligence.py` (seed 42).
 
 ## Stage 1 — Customer segmentation
 
@@ -40,6 +40,16 @@ Refitting K=3 with seeds 42–46: minimum pairwise adjusted Rand index **1.0000*
 | 1 | Occasional light users | Re-activation nudges with a small first-order-of-the-month incentive |
 | 2 | Frequent deal-seekers | Loyalty/subscription offer to replace per-order promos and protect margin |
 
+### Segment × city (customers, and the city's share of the segment)
+
+Sizing only: city is not a clustering feature. Each cell is the customer count and that city's share of the segment, so a market team can see how many customers of each segment it serves.
+
+| segment | name | Bengaluru | Delhi | Hyderabad | Mumbai | Pune |
+|---|---|---|---|---|---|---|
+| 0 | Premium late-night | 67 (20%) | 60 (18%) | 69 (20%) | 75 (22%) | 67 (20%) |
+| 1 | Occasional light users | 163 (19%) | 158 (19%) | 170 (20%) | 183 (22%) | 168 (20%) |
+| 2 | Frequent deal-seekers | 130 (21%) | 131 (21%) | 89 (14%) | 138 (22%) | 132 (21%) |
+
 Saved pipeline: `models/segment_pipeline.joblib`; reloaded and re-predicted all 1,800 customers with identical labels (assertion passed).
 
 ## Stage 2 — Anomaly detection (abnormal baskets)
@@ -58,6 +68,8 @@ Data: Part A `train.csv` (9,568 rows, 94 true anomalies) and `test.csv` (2,392 r
 Hand-computed precision, recall and F1 equal scikit-learn's for every row (asserted in the script).
 
 Detector chosen by **train** F1: c) IsolationForest (contamination 0.01). **anomaly F1 (test): 1.0000**.
+
+Uncertainty (exact Clopper–Pearson 95% intervals, test set): precision 26/26 = 1.000, 95% CI [0.868, 1.000]; recall 26/26 = 1.000, 95% CI [0.868, 1.000]. With only 26 true anomalies in test, a perfect score is compatible with a true recall as low as 0.87; a bootstrap would give the degenerate interval [1, 1].
 
 Reading: the IQR fence on order value catches every injected basket but also flags legitimately large, high-tier orders (false positives). The robust z-score adds items and value per item, and IsolationForest looks at the joint shape of the three features; both cut the false positives.
 
@@ -99,24 +111,42 @@ Data: `interactions.csv`, 19,694 ratings, 2,996 users × 80 restaurants, sparsit
 
 Chosen ALS: factors=2, reg=0.1 (validation RMSE 0.7409).
 
+### Why factors=2
+
+Validation RMSE by factor count at reg=0.1:
+
+| factors | val_rmse |
+|---|---|
+| 2 | 0.7409 |
+| 4 | 0.7921 |
+| 8 | 0.8057 |
+| 16 | 0.8111 |
+
+The smallest factor count wins. The ratings are generated from a low-rank user × cuisine taste, so 2 factors already hold the signal and extra factors only fit noise in a panel this sparse. At reg=1.0 the penalty shrinks every factor to zero and all factor counts give the same validation RMSE (1.1704 for every count), which is why that row is flat. The grid is the one fixed in spec C v1; it was not widened after seeing this, so the choice stays a validation choice.
+
 ### Test RMSE (reported once per model)
 
-| model | test_rmse |
-|---|---|
-| global mean | 1.1751 |
-| bias baseline (λ=100) | 1.1775 |
-| ALS (factors=2, reg=0.1) | 0.7102 |
+| model | test_rmse | 95% CI |
+|---|---|---|
+| global mean | 1.1751 | [1.1571, 1.1946] |
+| bias baseline (λ=100) | 1.1775 | [1.1597, 1.1967] |
+| ALS (factors=2, reg=0.1) | 0.7102 | [0.6950, 0.7259] |
+
+95% CI: percentile bootstrap over test ratings (1,000 resamples, seed 42); the models are not refitted.
 
 **recommender RMSE (ALS, test): 0.7102**, 39.6% below the global mean. The bias baseline does not beat the global mean: ratings are driven by a user × cuisine taste interaction, so per-user and per-restaurant offsets carry almost no signal, while low-rank factors capture the taste groups.
 
 ### Ranking quality
 
-| model | Hit@5 |
-|---|---|
-| popularity (most ratings ≥ 4) | 0.0642 |
-| ALS | 0.2332 |
+| model | Hit@5 | 95% CI |
+|---|---|---|
+| random ranking (expected) | 0.0822 | analytic |
+| popularity (most ratings ≥ 4) | 0.0642 | [0.049, 0.079] |
+| ALS | 0.2332 | [0.207, 0.260] |
 
-Hit@5 = share of test users with at least one test rating ≥ 4 whose liked restaurant appears in their top-5 unseen recommendations (users unseen in train excluded).
+Hit@5 = share of test users with at least one test rating ≥ 4 whose liked restaurant appears in their top-5 unseen recommendations (users unseen in train excluded). The random ranking row is the exact expected Hit@5 of picking 5 of each user's unseen restaurants at random. 95% CI: percentile bootstrap over test users (1,000 resamples, seed 42).
+
+ALS is 2.8× the random reference. The popularity baseline scores below random: the most-liked restaurants overall belong to one taste group, so for users in the other groups popularity recommends what they dislike. Personal taste, not overall popularity, drives the ratings here.
 
 ### Example recommendations (sample users, labelled by position only)
 

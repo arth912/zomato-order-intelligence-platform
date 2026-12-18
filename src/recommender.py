@@ -106,9 +106,31 @@ class ALS:
         return [cand[j] for j in np.argsort(-scores, kind="stable")[:n]]
 
 
-def hit_at_n(model, train: pd.DataFrame, test: pd.DataFrame, n: int = 5) -> float:
-    """Share of test users (with a test rating >= 4) for whom a liked test item appears in the model's top-n."""
+def hit_per_user(model, train: pd.DataFrame, test: pd.DataFrame, n: int = 5) -> np.ndarray:
+    """1/0 per test user (with a test rating >= 4 and seen in train): does a liked test item appear in the top-n?"""
     liked = test[test.rating >= 4].groupby("user_id").restaurant_id.apply(set)
     liked = liked[liked.index.isin(train.user_id.unique())]
-    hits = [bool(set(model.top_n(u, train, n)) & items) for u, items in liked.items()]
-    return float(np.mean(hits)) if hits else 0.0
+    return np.array([bool(set(model.top_n(u, train, n)) & items) for u, items in liked.items()], dtype=float)
+
+
+def hit_at_n(model, train: pd.DataFrame, test: pd.DataFrame, n: int = 5) -> float:
+    """Share of test users (with a test rating >= 4) for whom a liked test item appears in the model's top-n."""
+    hits = hit_per_user(model, train, test, n)
+    return float(np.mean(hits)) if len(hits) else 0.0
+
+
+def random_hit_at_n(train: pd.DataFrame, test: pd.DataFrame, n: int = 5, all_items=None) -> float:
+    """Expected Hit@n of a uniformly random top-n over each user's unseen items (spec C v2, REQ-C-14).
+    Same users as `hit_at_n`; P(hit) = 1 - C(U - L, n) / C(U, n), U unseen items, L liked test items."""
+    from math import comb
+    items = set(all_items if all_items is not None else train.restaurant_id.unique())
+    liked = test[test.rating >= 4].groupby("user_id").restaurant_id.apply(set)
+    liked = liked[liked.index.isin(train.user_id.unique())]
+    seen = train.groupby("user_id").restaurant_id.apply(set)
+    probs = []
+    for u, good in liked.items():
+        unseen = items - seen.get(u, set())
+        n_u, l_u = len(unseen), len(good & unseen)
+        k = min(n, n_u)
+        probs.append(0.0 if n_u == 0 else 1 - comb(n_u - l_u, k) / comb(n_u, k))
+    return float(np.mean(probs)) if probs else 0.0

@@ -66,3 +66,12 @@ def profile(df: pd.DataFrame, labels: np.ndarray) -> pd.DataFrame:
     dup = prof["name"].duplicated(keep=False)
     prof.loc[dup, "name"] = prof.loc[dup, "name"] + " (" + prof.index[dup].astype(str) + ")"
     return prof.reset_index()
+
+
+def segment_city_table(df: pd.DataFrame, labels) -> pd.DataFrame:
+    """Customers per segment and city, and each city's share of its segment (spec C v2, REQ-C-12).
+    City is only used to size segments afterwards; it is not a clustering feature."""
+    t = (pd.DataFrame({"segment": np.asarray(labels), "city": df["city"].to_numpy()})
+         .groupby(["segment", "city"]).size().rename("customers").reset_index())
+    t["share_of_segment"] = t.customers / t.groupby("segment").customers.transform("sum")
+    return t
