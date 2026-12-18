@@ -222,7 +222,7 @@ QWEN_NOTE = (f"Local Qwen served by Ollama on this machine ({MODELS}); temperatu
              "not chosen by these scores. No cross-encoder is used, so retriever (d) is identical to (c).")
 R = [f"# Part D: Support assistant ({BACKEND})", "",
      f"Backend: {BACKEND} ({MODELS}).", "",
-     "Spec: `specs/D-support-assistant.v5.md`. Reproduce: `PYTHONPATH=. python scripts/partD_build_index.py "
+     "Spec: `specs/D-support-assistant.v6.md`. Reproduce: `PYTHONPATH=. python scripts/partD_build_index.py "
      f"--backend {BACKEND}` then `PYTHONPATH=. python scripts/partD_assistant_eval.py --backend {BACKEND}`. Seed 42.", "",
      "## Free-path disclaimer", "", STUB_NOTE if BACKEND == "stub" else QWEN_NOTE, "",
      "## 1. Ticket triage", "",
@@ -234,6 +234,9 @@ R = [f"# Part D: Support assistant ({BACKEND})", "",
      f"Best by macro-F1: **{best_tri['method']}** ({best_tri['macro_f1']:.4f}; target >= 0.80). Hand-computed accuracy "
      "equals scikit-learn's for every method (asserted). The TF-IDF classifier sees only 3 wordings per category, so it "
      "generalises poorly to unseen wordings; that is the honest result of a grouped split.", "",
+     *(["Model trade-off (spec D v6): the v5 run with qwen3.5:2b reached 1.0000 accuracy for both zero-shot and "
+        "few-shot triage (docs/verification_log.md). v6 went back to qwen3:1.7b because qwen3.5:2b's long thinking "
+        "broke the answer steps; the rows above are the current model's own results.", ""] if BACKEND == "qwen" else []),
      "### Confusion matrix (held-out tickets; rows true, columns predicted)", "", *cm_parts,
      "## 2. Retriever comparison (16 golden questions)", "",
      f"Settings fixed in `src/retrieval.py` before scoring: TF-IDF word 1-2-grams, RRF k=60, top-k={TOP_K}. "

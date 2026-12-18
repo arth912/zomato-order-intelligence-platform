@@ -40,7 +40,7 @@ class OllamaEmbedder:
 
     def __init__(self, model: str | None = None, base_url: str | None = None, timeout: float | None = None,
                  transport: httpx.BaseTransport | None = None) -> None:
-        self.model = model or os.environ.get("OLLAMA_EMBED_MODEL", "qwen3-embedding:4b")
+        self.model = model or os.environ.get("OLLAMA_EMBED_MODEL", "qwen3-embedding:0.6b")
         self.name = f"ollama-{self.model}"
         self.client = ollama.make_client(base_url, timeout, transport)
 

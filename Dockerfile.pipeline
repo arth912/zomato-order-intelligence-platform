@@ -1,0 +1,27 @@
+# syntax=docker/dockerfile:1
+# OrderIQ pipeline image (spec E v2, REQ-E-21): full requirements.txt (CPU torch) to run the training and
+# evaluation pipeline and the tests. Code and data are not copied in: Compose bind-mounts the checkout at /work.
+# Use: docker compose --profile pipeline run --rm pipeline [--backend stub|qwen] [--skip-tests]
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/work \
+    MPLBACKEND=Agg
+
+# git: the submission-check tests build a temporary repository; libgomp1: xgboost's OpenMP runtime
+RUN apt-get update && apt-get install -y --no-install-recommends git libgomp1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && git config --system --add safe.directory /work
+
+COPY requirements.txt /tmp/requirements.txt
+# Optional build secret 'pip_ca' (as in the serving Dockerfile); never stored in the image.
+RUN --mount=type=secret,id=pip_ca,required=false \
+    if [ -f /run/secrets/pip_ca ]; then export PIP_CERT=/run/secrets/pip_ca; fi; \
+    pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu -r /tmp/requirements.txt
+
+RUN useradd --create-home --uid 10001 orderiq
+USER orderiq
+WORKDIR /work
+
+ENTRYPOINT ["python", "scripts/run_pipeline.py"]
