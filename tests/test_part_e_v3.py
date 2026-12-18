@@ -50,12 +50,15 @@ def _oversize(model_dir: Path) -> None:
         fh.write(b"\0" * (25 * 1024 * 1024))
 
 
-def _count_loads(monkeypatch, g) -> list[str]:
+def _count_loads(monkeypatch, g, passthrough: bool = True) -> list[str]:
+    """Count `joblib.load` calls. With passthrough=False the model file is never read: any call raises."""
     calls: list[str] = []
     real = g.joblib.load
 
     def counting(path, *a, **k):
         calls.append(Path(path).name)
+        if not passthrough:
+            raise AssertionError("model file opened after failed size gate")
         return real(path, *a, **k)
     monkeypatch.setattr(g.joblib, "load", counting)
     return calls
@@ -65,7 +68,7 @@ def _count_loads(monkeypatch, g) -> list[str]:
 
 def test_size_gate_failure_opens_no_model(model_dir, monkeypatch):  # REQ-E-25
     g = require("mlops.pipeline_gates")
-    calls = _count_loads(monkeypatch, g)
+    calls = _count_loads(monkeypatch, g, passthrough=False)
     _oversize(model_dir)
     (model_dir / "manifest.json").write_text('{"marker": "old"}')
     train, test = _data()
@@ -81,7 +84,7 @@ def test_size_gate_failure_opens_no_model(model_dir, monkeypatch):  # REQ-E-25
 
 def test_missing_model_file_opens_no_model(model_dir, monkeypatch):  # REQ-E-25
     g = require("mlops.pipeline_gates")
-    calls = _count_loads(monkeypatch, g)
+    calls = _count_loads(monkeypatch, g, passthrough=False)
     (model_dir / "eta_pipeline.joblib").unlink()
     train, test = _data()
     results = g.run_gates(model_dir, train, test)
@@ -97,12 +100,17 @@ def test_each_model_loaded_once(model_dir, monkeypatch):  # REQ-E-25
     assert sorted(calls) == ["cancel_pipeline.joblib", "eta_pipeline.joblib"]
 
 
+@pytest.mark.skipif(sys.platform != "linux", reason="RLIMIT_AS is enforced reliably only on Linux")
 def test_oversized_gate_runs_under_memory_cap(model_dir):  # REQ-E-25
     _oversize(model_dir)
     code = textwrap.dedent(f"""
-        import resource
-        cap = 3 * 2**30
-        resource.setrlimit(resource.RLIMIT_AS, (cap, cap))
+        import resource, sys
+        cap = 2 * 2**30          # 2 GB of address space (REQ-E-25)
+        try:
+            resource.setrlimit(resource.RLIMIT_AS, (cap, cap))
+        except (ValueError, OSError):
+            print("NOCAP")
+            sys.exit(0)
         import pandas as pd
         from mlops.pipeline_gates import run_gates
         tr, te = pd.read_csv("data/train_imputed.csv"), pd.read_csv("data/test_imputed.csv")
@@ -114,6 +122,8 @@ def test_oversized_gate_runs_under_memory_cap(model_dir):  # REQ-E-25
     out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True,
                          timeout=120, check=False)
     assert out.returncode == 0, out.stderr[-2000:]
+    if "NOCAP" in out.stdout:
+        pytest.skip("address-space cap could not be set on this platform")
     assert "OVERSIZED False 4" in out.stdout
 
 
@@ -147,7 +157,7 @@ def test_assist_works_without_chromadb(tmp_path):  # REQ-E-26
         print("CHROMA_LOADED", any(k.startswith("chromadb") and sys.modules[k] is not None for k in sys.modules))
     """)
     env = {**os.environ, "PYTHONPATH": str(ROOT), "USE_LLM_STUB": "1", "PSEUDONYM_KEY": "test-key-not-secret",
-           "PREDICTION_LOG_PATH": str(tmp_path / "pred.jsonl"), "ASSIST_LOG_PATH": str(tmp_path / "assist.jsonl")}
+           "PREDICTION_LOG_PATH": str(tmp_path / "pred.jsonl")}
     env.pop("ASSIST_CHROMA_PATH", None)
     out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True,
                          timeout=180, check=False)
@@ -179,10 +189,27 @@ def test_in_memory_scores_match_chroma(both_dense):  # REQ-E-26
         assert [d for d, _ in chroma.rank(q)[:r.TOP_K]] == [d for d, _ in mem.rank(q)[:r.TOP_K]], q
 
 
+def _untied_prefix(ranked: list[tuple[str, float]], dense: list[tuple[str, float]], eps: float = 1e-6) -> list[str]:
+    """Hybrid ranking cut before the first document whose dense score is within eps of another document's:
+    below that point Chroma's HNSW order and the in-memory stable order may break exact ties differently."""
+    scores = [s for _, s in dense]
+    tied = {d for d, s in dense if sum(abs(s - t) <= eps for t in scores) > 1}
+    out = []
+    for d, _ in ranked:
+        if d in tied:
+            break
+        out.append(d)
+    return out
+
+
 def test_in_memory_hybrid_ranking_matches_chroma(both_dense):  # REQ-E-26
     r, chroma, mem, lex, questions, _ = both_dense
     for q in questions:
-        assert [d for d, _ in r.HybridRetriever(lex, chroma).rank(q)] == [d for d, _ in r.HybridRetriever(lex, mem).rank(q)], q
+        a, b = r.HybridRetriever(lex, chroma).rank(q), r.HybridRetriever(lex, mem).rank(q)
+        assert [d for d, _ in a[:r.TOP_K]] == [d for d, _ in b[:r.TOP_K]], q
+        dense = mem.rank(q)
+        prefix = _untied_prefix(b, dense)
+        assert [d for d, _ in a[:len(prefix)]] == prefix, q
 
 
 def test_in_memory_threshold_matches_chroma(both_dense):  # REQ-E-26
@@ -207,12 +234,17 @@ def test_assistant_uses_in_memory_retriever():  # REQ-E-26
 # ---- REQ-E-27: image size limit -------------------------------------------------------------------
 
 def test_image_size_limit():  # REQ-E-27
-    g = require("mlops.pipeline_gates")
+    g = require("mlops.packaging")
     assert g.MAX_IMAGE_MIB == 1024
     assert g.image_size_ok(644 * 2**20) and g.image_size_ok(1024 * 2**20 - 1)
     assert not g.image_size_ok(1024 * 2**20) and not g.image_size_ok(1128 * 2**20)
     smoke = (ROOT / "scripts/partE_docker_smoke.py").read_text()
-    assert "image_size_ok" in smoke
+    assert "image_size_ok" in smoke and "mlops.packaging" in smoke
+
+
+def test_image_size_evidence_in_verification_log():  # REQ-E-27
+    log = (ROOT / "docs/verification_log.md").read_text()
+    assert re.search(r"image size: \d+ MiB .*limit < 1024 MiB: OK", log)
 
 
 # ---- REQ-E-28: Compose defaults follow .env.example; no Chroma path in the serving stack ---------
@@ -243,3 +275,4 @@ def test_no_chroma_path_in_serving_stack():  # REQ-E-28
 def test_part_e_report_names_newest_spec():  # REQ-E-28
     script = (ROOT / "scripts/partE_mlops.py").read_text()
     assert "spec E v3" in script and "spec E v1" not in script
+    assert "(spec E v3)" in (ROOT / "reports/partE_mlops_responsible_ai.md").read_text()
