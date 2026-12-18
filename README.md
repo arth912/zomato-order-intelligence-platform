@@ -10,7 +10,7 @@ Status (newest spec version in `specs/`; `PYTHONPATH=. python scripts/check_subm
 - Part B (predictive models): Verified
 - Part C (customer intelligence): Verified
 - Part D (support assistant, spec v6): Verified on local Qwen (qwen3:1.7b with qwen3-embedding:0.6b): 14 of 16 golden questions answered, 16 of 16 informal ones with an acceptable document, median /assist time 3.4 s. Two stub targets are missed and documented in the stub report.
-- Part E (serving, MLOps, responsible AI): Implemented. The serving image is 1,128 MB, above the 1 GB target, because of the assistant's vector store. Spec v2 adds `docker compose` to run the API with Qwen and the whole pipeline in Docker.
+- Part E (serving, MLOps, responsible AI, spec v3): Implemented. The serving image is 644 MiB (target < 1 GB): `/assist` now ranks the 18 help-centre documents with an in-memory cosine index, so chromadb is no longer in the image. `docker compose` runs the API with Qwen and the whole pipeline in Docker. Verified needs one Compose run with Qwen on the Mac.
 - The commit-history rule (12+ commits on 8+ days in 1–20 Dec 2026) and the main-only rule are checked by `scripts/check_submission.py`.
 
 ## How this project is run (spec-driven)
@@ -125,13 +125,20 @@ Other files:
 - **Embeddings:** hashed character n-gram vectors (384-d, normalised), a stand-in for all-MiniLM-L6-v2; labelled as such in the report.
 - **Re-ranker:** no cross-encoder available offline, so retriever (d) is identical to (c).
 - **Docker:** `docker build -t orderiq .` then `docker run --rm -p 8000:8000 -e PSEUDONYM_KEY=<random hex> orderiq`. Built and smoke-tested with `PYTHONPATH=. python scripts/partE_docker_smoke.py` (output in docs/verification_log.md). Behind a TLS-inspecting proxy, set `PIP_CA_BUNDLE` to its CA file; it is passed as a build secret and never stored in the image.
-- **Run everything in Docker (spec E v2):** copy `.env.example` to `.env` and set `PSEUDONYM_KEY`. Then:
+- **Run everything in Docker (spec E v2, defaults updated in v3):** copy `.env.example` to `.env` and set `PSEUDONYM_KEY`. Then:
   - `docker compose up -d --build` starts Ollama, pulls the two Qwen models into the `ollama-models` volume (first run only, a few GB), and serves the API with the Qwen assistant on `127.0.0.1:8001` (`API_PORT` in `.env`). Stop with `docker compose down`.
   - `docker compose --profile pipeline run --rm pipeline` runs README steps 1–10 and the tests with the stub assistant, writing data, models and reports into this checkout (set `ORDERIQ_WORKDIR` to run it on a copy instead).
   - `docker compose --profile pipeline run --rm pipeline --backend qwen` runs the Part D steps on Qwen too; add `--skip-tests` to skip pytest.
   The API and pipeline containers share the Ollama container's network, so Ollama stays at 127.0.0.1 and is never published. Qwen runs on CPU inside Docker (no Apple GPU), so answers are slower than with the Ollama app; give Docker Desktop at least 8 GB of memory.
 - **Stack:** Python 3.12, CPU PyTorch, versions pinned in requirements.txt (macOS arm64). On macOS, XGBoost needs the OpenMP runtime: `brew install libomp`, or point the XGBoost library's rpath at the libomp bundled with PyTorch.
 - **Regenerating docs:** `scripts/partE_mlops.py` rewrites `reports/partE_mlops_responsible_ai.md` and `models/manifest.json` only; `docs/verification_log.md` is pasted by hand after each run.
+
+## Known limitations (Part D assistant)
+
+- **Short questions and a small model.** qwen3:1.7b sometimes refuses a very short phrasing ("order is 45 mins late, do i get anything") that it answers when the question is a little longer. Rephrasing with one more detail, or handing off to an agent, is the mitigation; a larger Qwen would help but needs more memory.
+- **Three golden questions miss in retrieval.** The expected document is outside the hybrid top 3 for golden #1 (lexical rank 8, dense 10, hybrid 9), #5 (13, 1, 6) and #10 (12, 1, 5) in the Qwen run, so #1 and #10 are refused and #5 cites another policy. They are left as honest results: changing retrieval for known golden questions is forbidden by REQ-D-6.
+- **Judge noise.** The LLM judge grades groundedness, not correctness, and is noisy: golden #8 was answered with the expected document but scored 1/1/1.
+- **Future work.** On the 16 informal development questions only, a character n-gram (3–5) TF-IDF lexical retriever reaches Hit@3 16/16 against 12/16 for the word n-gram one. It was found after the golden misses were known, so adopting it needs a new spec version, fresh non-golden questions and a new Qwen run.
 
 ## Submission
 
