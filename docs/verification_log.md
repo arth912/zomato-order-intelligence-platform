@@ -310,3 +310,58 @@ thinking answered NONE); holdout OOS refusal 0.75 (target 0.80, an effect of the
 re-tuned on the holdout). Compact retries keep questions from being lost to the token limit but choose the
 document less well without thinking (1 of 3 retried answers cites the right document). Median `/assist` time
 not measured in this run. Status: Implemented, not Verified.
+
+## Part F — spec F-ops-dashboard v1, OrderIQ Kitchen Console (2026-12-18)
+
+Environment for this run: Python 3.12 venv from `requirements.txt` without `torch` and `shap` (the CPU
+wheel index is not reachable from this machine), 16 GB RAM.
+
+Tests written first and run red before any implementation:
+```
+$ pytest -m part_f -q
+39 failed, 2 passed, 328 deselected, 2 warnings, 10 errors in 34.26s
+```
+(The 2 that passed were `test_existing_endpoints_unchanged` and `test_cors_off_by_default`, which describe
+behaviour the API already had.)
+
+After implementation:
+```
+$ PYTHONPATH=. python scripts/build_dashboard_data.py --check
+insights: 15 figures, 240 restaurants, 3 segments -> dashboard/insights.json
+$ pytest -m part_f -q
+51 passed, 328 deselected, 1 warning in 5.64s
+$ PYTHONPATH=. python scripts/check_specs.py
+specs: OK
+$ PYTHONPATH=. python scripts/check_repo_policy.py
+repo policy: OK
+$ pytest -m foundation -q
+64 passed, 315 deselected in 0.80s
+$ pytest -m security -q
+95 passed, 284 deselected, 1 warning in 3.96s
+$ pytest -m part_a -q
+19 passed, 360 deselected in 1.63s
+$ pytest -m part_c -q
+16 passed, 363 deselected in 3.27s
+$ pytest -m part_d -q
+110 passed, 1 skipped, 268 deselected in 2.58s
+$ pytest -q tests/test_part_e_api.py tests/test_part_e_fairness.py tests/test_part_e_packaging.py
+60 passed, 1 skipped, 1 warning in 22.90s
+$ pytest -q tests/test_part_e_mlops.py --deselect tests/test_part_e_mlops.py::test_oversized_model_fails_size_gate
+16 passed, 1 deselected in 2.30s
+$ pytest -m part_b -q
+2 failed, 19 passed, 358 deselected in 1.94s
+$ bandit -q -r src app guardrails mlops scripts -x tests  (severity counts)
+     23 LOW
+```
+The browser smoke test (`tests/test_part_f_browser.py`, REQ-F-12) ran, not skipped: headless Chromium opened
+`/ui/` on a locally started API, submitted the default order and read an ETA range and a risk percentage
+with no console errors.
+
+Not shown green here, both unrelated to Part F and the same on `main` in this environment:
+- `pytest -m part_b`: 2 failures, `ModuleNotFoundError: No module named 'torch'` (neural challenger tests).
+- `tests/test_part_e_mlops.py::test_oversized_model_fails_size_gate`: the process is killed for memory
+  here (it appends 25 MB to a model and runs every gate); it is killed the same way on `main`.
+- bandit: 23 LOW findings, all pre-existing (`assert` in scripts and `src/cleaning.py`, `subprocess` in
+  the policy script); none in the new files.
+
+Status: Implemented. To mark Verified, run `make test` in the full environment (with torch) and paste the line.
