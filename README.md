@@ -9,7 +9,7 @@ Status (newest spec version in `specs/`; `PYTHONPATH=. python scripts/check_subm
 - Part A (data foundation): Verified
 - Part B (predictive models): Verified
 - Part C (customer intelligence): Verified
-- Part D (support assistant, spec v3): Verified on local Qwen (qwen3:1.7b): 14 of 16 golden questions answered, 15 of 16 informal ones. Two stub targets are missed and documented in the stub report.
+- Part D (support assistant, spec v5): Implemented on local Qwen (qwen3.5:2b): 14 of 16 golden questions answered, 13 of 16 informal ones with an acceptable document; not Verified because the informal target, the user's own question and the holdout out-of-scope target (0.75 vs 0.80) are missed. Two stub targets are missed and documented in the stub report.
 - Part E (serving, MLOps, responsible AI): Implemented. The serving image is 1,128 MB, above the 1 GB target, because of the assistant's vector store. Spec v2 adds `docker compose` to run the API with Qwen and the whole pipeline in Docker.
 - The commit-history rule (12+ commits on 8+ days in 1–20 Dec 2026) and the main-only rule are checked by `scripts/check_submission.py`.
 
