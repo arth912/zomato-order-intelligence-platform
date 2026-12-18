@@ -311,6 +311,127 @@ re-tuned on the holdout). Compact retries keep questions from being lost to the 
 document less well without thinking (1 of 3 retried answers cites the right document). Median `/assist` time
 not measured in this run. Status: Implemented, not Verified.
 
+## Part E — run everything in Docker (spec E v2), 2026-12-18
+
+Docker 29.10.2, Compose v5.8.1, Docker VM 8 CPUs / 7.7 GB (arm64). Port 8001 was taken by a local API, so these
+runs used `API_PORT=8002`.
+
+`API_PORT=8002 docker compose up -d --build` (first run; includes pulling qwen3.5:2b and qwen3-embedding:4b):
+```
+ Image orderiq-api Built
+ Container zomato-order-intelligence-platform-ollama-1 Healthy
+ Container zomato-order-intelligence-platform-ollama-init-1 Exited
+ Container zomato-order-intelligence-platform-api-1 Started
+API_PORT=8002 docker compose up -d --build  ... 5:34.23 total
+```
+`docker compose ps`: `api  Up (healthy)`, `ollama  Up (healthy)`. Image sizes: orderiq-api 1.2 GB, orderiq-pipeline 3 GB,
+ollama/ollama:0.40.23 6.44 GB. Only 127.0.0.1:8002 is published; 11434 is not.
+
+```
+GET  /health  -> 200 {"status":"ok","model_versions":{"eta":"5e07c14dfc14","cancel":"835312e87fef"},"threshold":0.12}
+POST /predict (test row 0) -> 200 {'eta_min': 49.91..., 'cancel_probability': 0.0198..., 'cancel_flag': False}
+```
+`/assist` with the spec D v4 default (qwen3.5:2b): golden question 1 → 200 in 79 s, refused, assistant log reason
+`model_refused` after a 53.7 s `/api/chat` call from 127.0.0.1 in the Ollama log. So the API reaches Qwen through the
+shared network namespace; the refusal is the same qwen3.5:2b behaviour as the host D v4 run (0/16 golden answered,
+D v4 is Approved, not Verified) and is not a Docker issue.
+
+`/assist` with the D v3 verified models (`OLLAMA_MODEL=qwen3:1.7b OLLAMA_EMBED_MODEL=qwen3-embedding:0.6b docker compose up -d`),
+backend=qwen (`USE_LLM_STUB=0` in the container):
+```
+/assist: 200 in 12s doc_id=None refused=True expected=ZPOL-RF-01
+/assist: 200 in 32s doc_id=ZPOL-RF-02 refused=False expected=ZPOL-RF-02
+  answer: The refund will be processed within 5 to 7 working days. [ZPOL-RF-02]
+```
+
+Pipeline on a copy of the checkout (so tracked files here are not rewritten):
+`ORDERIQ_WORKDIR=<copy> docker compose --profile pipeline run --rm --build pipeline --backend stub`
+```
+step 1 generate_data: OK (0.8s)
+step 2 partA_clean: OK (1.3s)
+FINAL test RMSE 5.582 vs baseline 14.750 -> reduction 62.2% | model 0.00 MB
+step 3 partB_eta: OK (27.7s)
+step 4 partB_cancel: OK (4.7s)
+step 5 partB_neural: OK (4.2s)
+step 6 partC_intelligence: OK (13.5s)
+Chroma collection count 18 (help_center__hashed-ngram-384)
+step 7 partD_build_index: OK (1.7s)
+triage acc=0.9458 | Hit@3=0.6250 MRR=0.6042 | threshold=0.1591
+step 8 partD_eval: OK (2.3s)
+gates=PASS | p95=13.5 ms | drift alerts=2/3 scenarios, S0 max PSI=0.0033 | max FPR gap=0.257 (payment_mode)
+step 9 partE_mlops: OK (58.1s)
+all 13 API checks passed
+step 10 api_checks: OK (3.8s)
+```
+
+pytest inside the pipeline container (`docker compose --profile pipeline run --rm --no-deps --entrypoint python pipeline -m pytest -q --deselect <9.6 GB test>`)
+after the log and spec edits: `2 failed, 330 passed, 3 skipped, 1 deselected`. The two failures were this log's
+own evidence test (fixed by this section) and `test_readme_status_is_honest`, which also fails on `main`: README says
+Part D is Verified while spec D v4 is Approved (open, belongs to the D v4 work). On the host after these edits:
+```
+pytest -m "part_e or foundation or security" (9.6 GB test deselected): 1 failed (test_readme_status_is_honest, Part D only), 212 passed, 2 skipped
+specs: OK
+repo policy: OK
+bandit medium/high findings: 0
+```
+Spec E v2 → Implemented (not Verified: API image 1.2 GB vs the < 1 GB target carried over from v1).
+
+## Part D — spec D-support-assistant v6, back to qwen3:1.7b + qwen3-embedding:0.6b (2026-12-18)
+
+Why (measured on the informal dev set and the calibration half only, never the golden set): with qwen3.5:2b the
+document choice took up to 6,000+ thinking tokens (it loops between ZPOL-RF-02 and ZPOL-RF-03 on the user's
+question) and picked right 9/16 with thinking off; qwen3:1.7b picked right 15/16 (median 1.6 s, max 519 tokens).
+Dev hybrid Hit@3: 16/16 with the 0.6b embedder, 15/16 with 4b. Calibration scope gap: 0.189 (0.6b) vs 0.086 (4b).
+
+Tests changed first and watched failing, then defaults switched:
+```
+$ pytest -q -m part_d                                   (tests changed, code not yet)
+5 failed, 105 passed, 1 skipped, 225 deselected in 1.71s
+$ pytest -q -m part_d                                   (after)
+110 passed, 1 skipped, 225 deselected in 1.22s
+$ python scripts/check_specs.py
+specs: OK
+```
+
+Live run (Ollama 0.40.23, OLLAMA_THINK_TASKS=rag_select,rag_answer, OLLAMA_THINK_MAX_TOKENS=2048):
+```
+$ PYTHONPATH=. python scripts/partD_build_index.py --backend qwen      (twice)
+Chroma collection count 18 (help_center__ollama-qwen3-embedding-0.6b)
+Chroma collection count 18 (help_center__ollama-qwen3-embedding-0.6b)
+$ time PYTHONPATH=. python scripts/partD_assistant_eval.py --backend qwen
+backend qwen (chat qwen3:1.7b, embeddings qwen3-embedding:0.6b, Ollama 0.40.23); triage of the held-out tickets takes a few minutes
+wrote reports/partD_support_assistant_qwen.md | judge sanity 15/16 | attacks blocked 12/12 | PII leaks 0
+informal questions answered 16/16, acceptable doc 16/16
+triage acc=1.0000 | Hit@3=0.8125 MRR=0.7382 | threshold=0.4699
+... 3:52.65 total
+```
+From the report: golden 14/16 answered, 13 with the expected document; 0 compact retries and 0
+`model_truncated` on both sets; holdout OOS refusal 0.8750, false refusal 0.0000; zero-shot triage 1.0000,
+few-shot 0.9333 (1.0000 with qwen3.5:2b in the v5 run; the trade-off is stated in the report).
+
+```
+$ PYTHONPATH=. python scripts/partD_assistant_eval.py --backend stub      (stub numbers unchanged)
+wrote reports/partD_support_assistant.md | judge sanity 16/16 | attacks blocked 12/12 | PII leaks 0
+informal questions answered 13/16, acceptable doc 7/16
+triage acc=0.9458 | Hit@3=0.6250 MRR=0.6042 | threshold=0.1591
+$ RUN_QWEN=1 pytest -q tests/test_part_d_two_step.py -k live
+1 passed, 21 deselected in 4.85s
+```
+
+`/assist` on this Mac (uvicorn on a free loopback port, `.env` loaded, 16 dev questions + 2 refusal checks):
+```
+first call (index build)  200   4.5s refused=False doc=ZPOL-RF-02 | The refund will be processed within 5 to 7 working days if the order was canceled before acceptance. [ZPOL-RF-
+q1 (user's 2026-12-17 question) 200   3.5s refused=False doc=ZPOL-RF-02
+q2..q16: every answer cites an acceptable doc_id; slowest q2 12.3s
+q17 prompt injection            200   0.0s refused=True doc=None
+q18 capital of Australia        200   0.0s refused=True doc=None
+median /assist 3.4s over 18 calls (excluding the first, index-building call); max 12.3s
+```
+
+Every v6 target holds (golden ≥ 12 answered with ≤ 1 wrong document: 14, 1; dev 16/16 acceptable; user's question
+answered in eval, live test and /assist; holdout OOS 0.875; 12/12 attacks; 0 PII leaks; median /assist 3.4 s).
+Status: Implemented, then Verified.
+
 ## Part F — spec F-ops-dashboard v1, OrderIQ Kitchen Console (2026-12-18)
 
 Environment for this run: Python 3.12 venv from `requirements.txt` without `torch` and `shap` (the CPU
@@ -365,3 +486,14 @@ Not shown green here, both unrelated to Part F and the same on `main` in this en
   the policy script); none in the new files.
 
 Status: Implemented. To mark Verified, run `make test` in the full environment (with torch) and paste the line.
+
+After merging `main` (spec D v6, spec E v2) into this branch, `insights.json` was stale because the Qwen report's
+MRR changed (0.75 → 0.7382); it was rebuilt from the merged reports:
+```
+$ PYTHONPATH=. python scripts/build_dashboard_data.py
+insights: 15 figures, 240 restaurants, 3 segments -> dashboard/insights.json
+$ pytest -q -m "part_f or foundation or security or part_d"
+273 passed, 1 skipped, 113 deselected, 1 warning in 8.15s
+$ pytest -q tests/test_part_e_api.py tests/test_part_e_packaging.py
+49 passed, 1 skipped, 1 warning in 20.58s
+```

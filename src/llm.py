@@ -24,8 +24,8 @@ _CITE = re.compile(r"\[([A-Z]{2,5}-[A-Z]{2}-\d{2})\]")
 # A closed reasoning block, or an unclosed one cut off by the token limit (REQ-D-20, REQ-D-27).
 _THINK = re.compile(r"<think>.*?(?:</think>|\Z)", re.S | re.I)
 SEED = 42
-# Tasks that run with Qwen thinking on by default (spec D v5, REQ-D-24); OLLAMA_THINK_TASKS overrides.
-THINK_TASKS = frozenset({"rag_select"})
+# Tasks that run with Qwen thinking on by default (spec D v6, REQ-D-24); OLLAMA_THINK_TASKS overrides.
+THINK_TASKS = frozenset({"rag_select", "rag_answer"})
 # Token cap for thinking tasks (thinking + reply), so one step cannot run for minutes (REQ-D-24).
 THINK_MAX_TOKENS = 2048
 
@@ -143,7 +143,7 @@ class OllamaLLM:
 
     def __init__(self, model: str | None = None, base_url: str | None = None, timeout: float | None = None,
                  transport: httpx.BaseTransport | None = None) -> None:
-        self.model = model or os.environ.get("OLLAMA_MODEL", "qwen3.5:2b")
+        self.model = model or os.environ.get("OLLAMA_MODEL", "qwen3:1.7b")
         self.client = ollama.make_client(base_url, timeout, transport)
 
     def check_ready(self) -> None:

@@ -73,7 +73,7 @@
   "support_mrr": {
    "label": "Support retrieval MRR",
    "source": "reports/partD_support_assistant_qwen.md",
-   "value": 0.75
+   "value": 0.7382
   }
  },
  "generated_by": "scripts/build_dashboard_data.py",
