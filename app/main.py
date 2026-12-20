@@ -1,4 +1,4 @@
-"""OrderIQ serving API (spec E v1, REQ-E-1..7, REQ-E-19).
+"""OrderIQ serving API (spec E v1, REQ-E-1..7, REQ-E-19; console at /ui/ per spec F v1).
 
 Run: PYTHONPATH=. uvicorn app.main:app --port 8000   (needs PSEUDONYM_KEY and models/manifest.json)
 """
@@ -18,6 +18,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.dashboard import install_dashboard, origins_from_env
 from app.model_store import MODELS_DIR, LoadedModels, load_models
 from app.schemas import (AssistRequest, AssistResponse, BatchRequest, BatchResponse, OrderRequest,
                          Prediction)
@@ -93,6 +94,7 @@ def create_app(models_dir: Path | str = MODELS_DIR, log_path: Path | str | None 
     if not log_path.is_absolute():
         log_path = ROOT / log_path
     state: dict = {}
+    origins = origins_from_env()  # REQ-F-10: fails fast on a wildcard or malformed origin
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -104,6 +106,7 @@ def create_app(models_dir: Path | str = MODELS_DIR, log_path: Path | str | None 
 
     app = FastAPI(title="OrderIQ", version="1", lifespan=lifespan)
     app.add_middleware(BodyLimit)
+    install_dashboard(app, origins)  # REQ-F-9: static console at /ui/ with a strict CSP
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError):

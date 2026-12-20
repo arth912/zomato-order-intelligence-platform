@@ -1,0 +1,1794 @@
+{
+ "figures": {
+  "anomaly_f1": {
+   "label": "Anomaly detection F1 (test)",
+   "source": "reports/partC_customer_intelligence.md",
+   "value": 1.0
+  },
+  "api_p50_ms": {
+   "label": "API latency p50 (ms)",
+   "source": "reports/partE_mlops_responsible_ai.md",
+   "value": 18.9
+  },
+  "api_p95_ms": {
+   "label": "API latency p95 (ms)",
+   "source": "reports/partE_mlops_responsible_ai.md",
+   "value": 25.0
+  },
+  "cancel_fn_cost": {
+   "label": "Cost of a missed cancellation (INR)",
+   "source": "models/cancel_threshold.json",
+   "value": 120
+  },
+  "cancel_fp_cost": {
+   "label": "Cost of a false alarm (INR)",
+   "source": "models/cancel_threshold.json",
+   "value": 15
+  },
+  "cancel_threshold": {
+   "label": "Cancellation decision threshold",
+   "source": "models/cancel_threshold.json",
+   "value": 0.12
+  },
+  "eta_baseline_rmse": {
+   "label": "ETA baseline test RMSE (min)",
+   "source": "reports/partB_eta_model.md",
+   "value": 14.75
+  },
+  "eta_test_mae": {
+   "label": "ETA final test MAE (min)",
+   "source": "experiments/experiment_log.csv",
+   "value": 4.149
+  },
+  "eta_test_rmse": {
+   "label": "ETA final test RMSE (min)",
+   "source": "experiments/experiment_log.csv",
+   "value": 5.582
+  },
+  "fpr_gap_max": {
+   "label": "Largest false-positive-rate gap",
+   "source": "reports/partE_mlops_responsible_ai.md",
+   "value": 0.257
+  },
+  "recommender_rmse": {
+   "label": "Recommender RMSE (ALS, test)",
+   "source": "reports/partC_customer_intelligence.md",
+   "value": 0.7102
+  },
+  "segment_k": {
+   "label": "Customer segments (K)",
+   "source": "reports/partC_customer_intelligence.md",
+   "value": 3
+  },
+  "segment_silhouette": {
+   "label": "Segment silhouette",
+   "source": "reports/partC_customer_intelligence.md",
+   "value": 0.706
+  },
+  "support_hit_at_3": {
+   "label": "Support retrieval Hit@3",
+   "source": "reports/partD_support_assistant_qwen.md",
+   "value": 0.8125
+  },
+  "support_mrr": {
+   "label": "Support retrieval MRR",
+   "source": "reports/partD_support_assistant_qwen.md",
+   "value": 0.7382
+  }
+ },
+ "generated_by": "scripts/build_dashboard_data.py",
+ "restaurants": [
+  {
+   "cuisine": "Desserts",
+   "id": 1,
+   "prep_min": 21.8,
+   "price_tier": 2,
+   "rating": 3.9
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 2,
+   "prep_min": 22.5,
+   "price_tier": 1,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 3,
+   "prep_min": 27.3,
+   "price_tier": 1,
+   "rating": 4.8
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 4,
+   "prep_min": 12.5,
+   "price_tier": 2,
+   "rating": 3.7
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 5,
+   "prep_min": 19.3,
+   "price_tier": 3,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 6,
+   "prep_min": 19.2,
+   "price_tier": 3,
+   "rating": 4.5
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 7,
+   "prep_min": 13.2,
+   "price_tier": 2,
+   "rating": 4.3
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 8,
+   "prep_min": 28.1,
+   "price_tier": 2,
+   "rating": 4.5
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 9,
+   "prep_min": 15.1,
+   "price_tier": 2,
+   "rating": 3.9
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 10,
+   "prep_min": 14.3,
+   "price_tier": 1,
+   "rating": 3.8
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 11,
+   "prep_min": 19.3,
+   "price_tier": 2,
+   "rating": 4.5
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 12,
+   "prep_min": 23.2,
+   "price_tier": 3,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 13,
+   "prep_min": 15.0,
+   "price_tier": 1,
+   "rating": 4.7
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 14,
+   "prep_min": 15.0,
+   "price_tier": 1,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 15,
+   "prep_min": 20.5,
+   "price_tier": 2,
+   "rating": 4.7
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 16,
+   "prep_min": 10.9,
+   "price_tier": 3,
+   "rating": 4.0
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 17,
+   "prep_min": 14.1,
+   "price_tier": 2,
+   "rating": 3.7
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 18,
+   "prep_min": 13.8,
+   "price_tier": 3,
+   "rating": 3.3
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 19,
+   "prep_min": 15.8,
+   "price_tier": 3,
+   "rating": 3.7
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 20,
+   "prep_min": 17.3,
+   "price_tier": 2,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 21,
+   "prep_min": 27.2,
+   "price_tier": 2,
+   "rating": 3.5
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 22,
+   "prep_min": 22.5,
+   "price_tier": 1,
+   "rating": 3.9
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 23,
+   "prep_min": 18.1,
+   "price_tier": 1,
+   "rating": 4.9
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 24,
+   "prep_min": 16.9,
+   "price_tier": 3,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 25,
+   "prep_min": 22.4,
+   "price_tier": 2,
+   "rating": 4.8
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 26,
+   "prep_min": 20.1,
+   "price_tier": 1,
+   "rating": 3.7
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 27,
+   "prep_min": 22.5,
+   "price_tier": 1,
+   "rating": 3.1
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 28,
+   "prep_min": 24.9,
+   "price_tier": 1,
+   "rating": 4.7
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 29,
+   "prep_min": 13.0,
+   "price_tier": 2,
+   "rating": 3.5
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 30,
+   "prep_min": 6.7,
+   "price_tier": 3,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 31,
+   "prep_min": 17.9,
+   "price_tier": 1,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 32,
+   "prep_min": 18.4,
+   "price_tier": 2,
+   "rating": 3.7
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 33,
+   "prep_min": 19.4,
+   "price_tier": 1,
+   "rating": 4.7
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 34,
+   "prep_min": 15.0,
+   "price_tier": 3,
+   "rating": 4.7
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 35,
+   "prep_min": 16.8,
+   "price_tier": 3,
+   "rating": 4.3
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 36,
+   "prep_min": 20.8,
+   "price_tier": 2,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 37,
+   "prep_min": 21.1,
+   "price_tier": 2,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 38,
+   "prep_min": 24.7,
+   "price_tier": 3,
+   "rating": 3.7
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 39,
+   "prep_min": 7.2,
+   "price_tier": 1,
+   "rating": 4.0
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 40,
+   "prep_min": 9.8,
+   "price_tier": 3,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 41,
+   "prep_min": 25.3,
+   "price_tier": 3,
+   "rating": 3.8
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 42,
+   "prep_min": 21.0,
+   "price_tier": 3,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 43,
+   "prep_min": 22.0,
+   "price_tier": 3,
+   "rating": 3.5
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 44,
+   "prep_min": 16.6,
+   "price_tier": 2,
+   "rating": 3.9
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 45,
+   "prep_min": 15.6,
+   "price_tier": 2,
+   "rating": 3.2
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 46,
+   "prep_min": 19.0,
+   "price_tier": 2,
+   "rating": 4.3
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 47,
+   "prep_min": 13.3,
+   "price_tier": 1,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 48,
+   "prep_min": 10.3,
+   "price_tier": 3,
+   "rating": 4.3
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 49,
+   "prep_min": 12.4,
+   "price_tier": 1,
+   "rating": 5.0
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 50,
+   "prep_min": 18.6,
+   "price_tier": 1,
+   "rating": 4.5
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 51,
+   "prep_min": 21.2,
+   "price_tier": 3,
+   "rating": 3.7
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 52,
+   "prep_min": 26.3,
+   "price_tier": 3,
+   "rating": 5.0
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 53,
+   "prep_min": 19.9,
+   "price_tier": 1,
+   "rating": 3.7
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 54,
+   "prep_min": 20.4,
+   "price_tier": 3,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 55,
+   "prep_min": 26.4,
+   "price_tier": 3,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 56,
+   "prep_min": 14.1,
+   "price_tier": 2,
+   "rating": 3.7
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 57,
+   "prep_min": 13.2,
+   "price_tier": 2,
+   "rating": 4.7
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 58,
+   "prep_min": 15.3,
+   "price_tier": 1,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 59,
+   "prep_min": 17.5,
+   "price_tier": 1,
+   "rating": 4.3
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 60,
+   "prep_min": 28.1,
+   "price_tier": 1,
+   "rating": 3.8
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 61,
+   "prep_min": 16.3,
+   "price_tier": 1,
+   "rating": 4.6
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 62,
+   "prep_min": 24.5,
+   "price_tier": 1,
+   "rating": 3.8
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 63,
+   "prep_min": 15.6,
+   "price_tier": 1,
+   "rating": 3.4
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 64,
+   "prep_min": 20.5,
+   "price_tier": 1,
+   "rating": 4.7
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 65,
+   "prep_min": 21.4,
+   "price_tier": 2,
+   "rating": 3.9
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 66,
+   "prep_min": 20.7,
+   "price_tier": 2,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 67,
+   "prep_min": 21.8,
+   "price_tier": 2,
+   "rating": 4.9
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 68,
+   "prep_min": 14.6,
+   "price_tier": 2,
+   "rating": 4.6
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 69,
+   "prep_min": 25.3,
+   "price_tier": 2,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 70,
+   "prep_min": 22.9,
+   "price_tier": 3,
+   "rating": 4.5
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 71,
+   "prep_min": 14.5,
+   "price_tier": 2,
+   "rating": 3.8
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 72,
+   "prep_min": 20.5,
+   "price_tier": 2,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 73,
+   "prep_min": 12.6,
+   "price_tier": 3,
+   "rating": 4.5
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 74,
+   "prep_min": 18.5,
+   "price_tier": 1,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 75,
+   "prep_min": 12.1,
+   "price_tier": 2,
+   "rating": 4.0
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 76,
+   "prep_min": 21.6,
+   "price_tier": 2,
+   "rating": 2.6
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 77,
+   "prep_min": 32.8,
+   "price_tier": 2,
+   "rating": 4.3
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 78,
+   "prep_min": 25.4,
+   "price_tier": 2,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 79,
+   "prep_min": 21.7,
+   "price_tier": 3,
+   "rating": 4.0
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 80,
+   "prep_min": 13.5,
+   "price_tier": 2,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 81,
+   "prep_min": 19.9,
+   "price_tier": 2,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 82,
+   "prep_min": 23.9,
+   "price_tier": 2,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 83,
+   "prep_min": 17.6,
+   "price_tier": 2,
+   "rating": 3.5
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 84,
+   "prep_min": 18.6,
+   "price_tier": 1,
+   "rating": 3.5
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 85,
+   "prep_min": 9.5,
+   "price_tier": 1,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 86,
+   "prep_min": 13.7,
+   "price_tier": 3,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 87,
+   "prep_min": 8.8,
+   "price_tier": 2,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 88,
+   "prep_min": 27.6,
+   "price_tier": 1,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 89,
+   "prep_min": 20.4,
+   "price_tier": 1,
+   "rating": 4.3
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 90,
+   "prep_min": 21.6,
+   "price_tier": 1,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 91,
+   "prep_min": 17.0,
+   "price_tier": 2,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 92,
+   "prep_min": 10.7,
+   "price_tier": 2,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 93,
+   "prep_min": 18.9,
+   "price_tier": 1,
+   "rating": 4.5
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 94,
+   "prep_min": 14.8,
+   "price_tier": 1,
+   "rating": 3.9
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 95,
+   "prep_min": 13.2,
+   "price_tier": 3,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 96,
+   "prep_min": 18.3,
+   "price_tier": 1,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 97,
+   "prep_min": 18.5,
+   "price_tier": 3,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 98,
+   "prep_min": 17.1,
+   "price_tier": 1,
+   "rating": 3.9
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 99,
+   "prep_min": 14.1,
+   "price_tier": 2,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 100,
+   "prep_min": 13.1,
+   "price_tier": 2,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 101,
+   "prep_min": 18.0,
+   "price_tier": 2,
+   "rating": 3.7
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 102,
+   "prep_min": 24.1,
+   "price_tier": 2,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 103,
+   "prep_min": 10.0,
+   "price_tier": 1,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 104,
+   "prep_min": 14.7,
+   "price_tier": 3,
+   "rating": 3.8
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 105,
+   "prep_min": 17.2,
+   "price_tier": 2,
+   "rating": 3.9
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 106,
+   "prep_min": 17.2,
+   "price_tier": 3,
+   "rating": 3.5
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 107,
+   "prep_min": 15.0,
+   "price_tier": 3,
+   "rating": 3.7
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 108,
+   "prep_min": 27.6,
+   "price_tier": 2,
+   "rating": 3.5
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 109,
+   "prep_min": 20.0,
+   "price_tier": 3,
+   "rating": 3.9
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 110,
+   "prep_min": 13.1,
+   "price_tier": 3,
+   "rating": 3.9
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 111,
+   "prep_min": 8.6,
+   "price_tier": 2,
+   "rating": 3.9
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 112,
+   "prep_min": 17.1,
+   "price_tier": 2,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 113,
+   "prep_min": 25.4,
+   "price_tier": 2,
+   "rating": 4.0
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 114,
+   "prep_min": 19.0,
+   "price_tier": 2,
+   "rating": 3.8
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 115,
+   "prep_min": 6.4,
+   "price_tier": 2,
+   "rating": 3.8
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 116,
+   "prep_min": 11.1,
+   "price_tier": 2,
+   "rating": 3.6
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 117,
+   "prep_min": 18.6,
+   "price_tier": 1,
+   "rating": 4.0
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 118,
+   "prep_min": 23.3,
+   "price_tier": 1,
+   "rating": 4.0
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 119,
+   "prep_min": 18.7,
+   "price_tier": 2,
+   "rating": 4.7
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 120,
+   "prep_min": 18.7,
+   "price_tier": 1,
+   "rating": 4.7
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 121,
+   "prep_min": 23.4,
+   "price_tier": 2,
+   "rating": 4.7
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 122,
+   "prep_min": 24.3,
+   "price_tier": 3,
+   "rating": 4.9
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 123,
+   "prep_min": 14.6,
+   "price_tier": 1,
+   "rating": 3.6
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 124,
+   "prep_min": 20.2,
+   "price_tier": 3,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 125,
+   "prep_min": 13.2,
+   "price_tier": 1,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 126,
+   "prep_min": 12.6,
+   "price_tier": 2,
+   "rating": 4.3
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 127,
+   "prep_min": 20.9,
+   "price_tier": 1,
+   "rating": 5.0
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 128,
+   "prep_min": 10.9,
+   "price_tier": 2,
+   "rating": 5.0
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 129,
+   "prep_min": 18.8,
+   "price_tier": 2,
+   "rating": 4.5
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 130,
+   "prep_min": 19.6,
+   "price_tier": 3,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 131,
+   "prep_min": 22.3,
+   "price_tier": 1,
+   "rating": 3.7
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 132,
+   "prep_min": 12.2,
+   "price_tier": 2,
+   "rating": 3.7
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 133,
+   "prep_min": 19.9,
+   "price_tier": 3,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 134,
+   "prep_min": 17.4,
+   "price_tier": 2,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 135,
+   "prep_min": 25.4,
+   "price_tier": 1,
+   "rating": 3.6
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 136,
+   "prep_min": 14.3,
+   "price_tier": 3,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 137,
+   "prep_min": 12.4,
+   "price_tier": 1,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 138,
+   "prep_min": 20.5,
+   "price_tier": 1,
+   "rating": 4.5
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 139,
+   "prep_min": 13.7,
+   "price_tier": 1,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 140,
+   "prep_min": 11.5,
+   "price_tier": 2,
+   "rating": 4.0
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 141,
+   "prep_min": 22.6,
+   "price_tier": 3,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 142,
+   "prep_min": 20.2,
+   "price_tier": 3,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 143,
+   "prep_min": 6.0,
+   "price_tier": 2,
+   "rating": 3.6
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 144,
+   "prep_min": 13.4,
+   "price_tier": 3,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 145,
+   "prep_min": 12.5,
+   "price_tier": 3,
+   "rating": 5.0
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 146,
+   "prep_min": 21.2,
+   "price_tier": 2,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 147,
+   "prep_min": 25.4,
+   "price_tier": 2,
+   "rating": 3.5
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 148,
+   "prep_min": 28.3,
+   "price_tier": 3,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 149,
+   "prep_min": 21.5,
+   "price_tier": 2,
+   "rating": 3.4
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 150,
+   "prep_min": 12.5,
+   "price_tier": 1,
+   "rating": 3.4
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 151,
+   "prep_min": 12.3,
+   "price_tier": 3,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 152,
+   "prep_min": 13.2,
+   "price_tier": 1,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 153,
+   "prep_min": 20.4,
+   "price_tier": 2,
+   "rating": 3.8
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 154,
+   "prep_min": 24.3,
+   "price_tier": 3,
+   "rating": 3.3
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 155,
+   "prep_min": 8.4,
+   "price_tier": 2,
+   "rating": 3.6
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 156,
+   "prep_min": 21.0,
+   "price_tier": 2,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 157,
+   "prep_min": 22.6,
+   "price_tier": 2,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 158,
+   "prep_min": 19.6,
+   "price_tier": 1,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 159,
+   "prep_min": 34.2,
+   "price_tier": 2,
+   "rating": 4.7
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 160,
+   "prep_min": 20.7,
+   "price_tier": 2,
+   "rating": 4.0
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 161,
+   "prep_min": 18.2,
+   "price_tier": 2,
+   "rating": 4.3
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 162,
+   "prep_min": 21.1,
+   "price_tier": 2,
+   "rating": 4.0
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 163,
+   "prep_min": 15.3,
+   "price_tier": 3,
+   "rating": 3.9
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 164,
+   "prep_min": 12.5,
+   "price_tier": 2,
+   "rating": 4.0
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 165,
+   "prep_min": 20.1,
+   "price_tier": 2,
+   "rating": 4.5
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 166,
+   "prep_min": 23.8,
+   "price_tier": 3,
+   "rating": 3.7
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 167,
+   "prep_min": 16.8,
+   "price_tier": 2,
+   "rating": 4.6
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 168,
+   "prep_min": 22.6,
+   "price_tier": 1,
+   "rating": 4.7
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 169,
+   "prep_min": 16.1,
+   "price_tier": 2,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 170,
+   "prep_min": 26.2,
+   "price_tier": 3,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 171,
+   "prep_min": 19.1,
+   "price_tier": 3,
+   "rating": 3.5
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 172,
+   "prep_min": 20.7,
+   "price_tier": 1,
+   "rating": 5.0
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 173,
+   "prep_min": 21.8,
+   "price_tier": 2,
+   "rating": 4.5
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 174,
+   "prep_min": 11.2,
+   "price_tier": 1,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 175,
+   "prep_min": 17.1,
+   "price_tier": 2,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 176,
+   "prep_min": 27.2,
+   "price_tier": 2,
+   "rating": 4.3
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 177,
+   "prep_min": 18.2,
+   "price_tier": 1,
+   "rating": 3.8
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 178,
+   "prep_min": 25.0,
+   "price_tier": 3,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 179,
+   "prep_min": 22.4,
+   "price_tier": 2,
+   "rating": 3.7
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 180,
+   "prep_min": 8.9,
+   "price_tier": 1,
+   "rating": 4.3
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 181,
+   "prep_min": 21.5,
+   "price_tier": 2,
+   "rating": 3.8
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 182,
+   "prep_min": 12.6,
+   "price_tier": 1,
+   "rating": 4.5
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 183,
+   "prep_min": 19.3,
+   "price_tier": 1,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 184,
+   "prep_min": 15.9,
+   "price_tier": 2,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 185,
+   "prep_min": 18.1,
+   "price_tier": 2,
+   "rating": 5.0
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 186,
+   "prep_min": 17.6,
+   "price_tier": 2,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 187,
+   "prep_min": 19.2,
+   "price_tier": 1,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 188,
+   "prep_min": 15.8,
+   "price_tier": 1,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 189,
+   "prep_min": 11.2,
+   "price_tier": 2,
+   "rating": 3.7
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 190,
+   "prep_min": 13.0,
+   "price_tier": 2,
+   "rating": 4.5
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 191,
+   "prep_min": 22.6,
+   "price_tier": 3,
+   "rating": 4.7
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 192,
+   "prep_min": 26.6,
+   "price_tier": 3,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 193,
+   "prep_min": 19.2,
+   "price_tier": 3,
+   "rating": 4.8
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 194,
+   "prep_min": 22.2,
+   "price_tier": 1,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 195,
+   "prep_min": 22.9,
+   "price_tier": 3,
+   "rating": 3.4
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 196,
+   "prep_min": 11.2,
+   "price_tier": 3,
+   "rating": 3.8
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 197,
+   "prep_min": 8.6,
+   "price_tier": 1,
+   "rating": 3.7
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 198,
+   "prep_min": 17.7,
+   "price_tier": 1,
+   "rating": 4.0
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 199,
+   "prep_min": 8.5,
+   "price_tier": 1,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 200,
+   "prep_min": 16.6,
+   "price_tier": 2,
+   "rating": 3.7
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 201,
+   "prep_min": 10.6,
+   "price_tier": 3,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 202,
+   "prep_min": 14.9,
+   "price_tier": 1,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 203,
+   "prep_min": 14.2,
+   "price_tier": 3,
+   "rating": 3.8
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 204,
+   "prep_min": 20.6,
+   "price_tier": 1,
+   "rating": 3.7
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 205,
+   "prep_min": 14.8,
+   "price_tier": 2,
+   "rating": 4.1
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 206,
+   "prep_min": 12.3,
+   "price_tier": 1,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 207,
+   "prep_min": 18.2,
+   "price_tier": 2,
+   "rating": 3.9
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 208,
+   "prep_min": 32.8,
+   "price_tier": 1,
+   "rating": 3.8
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 209,
+   "prep_min": 20.5,
+   "price_tier": 2,
+   "rating": 4.0
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 210,
+   "prep_min": 8.3,
+   "price_tier": 1,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 211,
+   "prep_min": 18.5,
+   "price_tier": 2,
+   "rating": 3.9
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 212,
+   "prep_min": 30.9,
+   "price_tier": 3,
+   "rating": 4.0
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 213,
+   "prep_min": 18.8,
+   "price_tier": 1,
+   "rating": 4.0
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 214,
+   "prep_min": 24.4,
+   "price_tier": 3,
+   "rating": 3.7
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 215,
+   "prep_min": 23.6,
+   "price_tier": 2,
+   "rating": 4.0
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 216,
+   "prep_min": 23.9,
+   "price_tier": 1,
+   "rating": 3.9
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 217,
+   "prep_min": 23.3,
+   "price_tier": 1,
+   "rating": 4.7
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 218,
+   "prep_min": 19.4,
+   "price_tier": 1,
+   "rating": 3.9
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 219,
+   "prep_min": 17.1,
+   "price_tier": 1,
+   "rating": 4.3
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 220,
+   "prep_min": 16.6,
+   "price_tier": 3,
+   "rating": 4.3
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 221,
+   "prep_min": 18.6,
+   "price_tier": 1,
+   "rating": 3.7
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 222,
+   "prep_min": 20.1,
+   "price_tier": 2,
+   "rating": 3.6
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 223,
+   "prep_min": 11.6,
+   "price_tier": 2,
+   "rating": 3.9
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 224,
+   "prep_min": 16.6,
+   "price_tier": 2,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 225,
+   "prep_min": 17.8,
+   "price_tier": 2,
+   "rating": 3.9
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 226,
+   "prep_min": 18.5,
+   "price_tier": 1,
+   "rating": 3.8
+  },
+  {
+   "cuisine": "Pizza",
+   "id": 227,
+   "prep_min": 16.5,
+   "price_tier": 1,
+   "rating": 2.9
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 228,
+   "prep_min": 22.0,
+   "price_tier": 2,
+   "rating": 3.9
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 229,
+   "prep_min": 17.5,
+   "price_tier": 3,
+   "rating": 4.2
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 230,
+   "prep_min": 16.1,
+   "price_tier": 2,
+   "rating": 4.3
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 231,
+   "prep_min": 11.8,
+   "price_tier": 1,
+   "rating": 4.3
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 232,
+   "prep_min": 14.1,
+   "price_tier": 3,
+   "rating": 4.0
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 233,
+   "prep_min": 19.1,
+   "price_tier": 1,
+   "rating": 4.0
+  },
+  {
+   "cuisine": "North Indian",
+   "id": 234,
+   "prep_min": 18.6,
+   "price_tier": 2,
+   "rating": 4.4
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 235,
+   "prep_min": 7.8,
+   "price_tier": 3,
+   "rating": 4.0
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 236,
+   "prep_min": 22.6,
+   "price_tier": 2,
+   "rating": 3.2
+  },
+  {
+   "cuisine": "Chinese",
+   "id": 237,
+   "prep_min": 14.5,
+   "price_tier": 1,
+   "rating": 4.5
+  },
+  {
+   "cuisine": "South Indian",
+   "id": 238,
+   "prep_min": 13.5,
+   "price_tier": 1,
+   "rating": 3.7
+  },
+  {
+   "cuisine": "Desserts",
+   "id": 239,
+   "prep_min": 23.6,
+   "price_tier": 2,
+   "rating": 4.7
+  },
+  {
+   "cuisine": "Biryani",
+   "id": 240,
+   "prep_min": 23.8,
+   "price_tier": 3,
+   "rating": 4.8
+  }
+ ],
+ "segments": [
+  {
+   "avg_order_value_inr": 647.27,
+   "late_night_share": 0.4,
+   "monthly_orders": 5.08,
+   "name": "Premium late-night",
+   "promo_share": 0.15,
+   "segment": 0,
+   "share": 0.188,
+   "size": 338
+  },
+  {
+   "avg_order_value_inr": 280.62,
+   "late_night_share": 0.05,
+   "monthly_orders": 3.06,
+   "name": "Occasional light users",
+   "promo_share": 0.1,
+   "segment": 1,
+   "share": 0.468,
+   "size": 842
+  },
+  {
+   "avg_order_value_inr": 421.31,
+   "late_night_share": 0.1,
+   "monthly_orders": 9.01,
+   "name": "Frequent deal-seekers",
+   "promo_share": 0.45,
+   "segment": 2,
+   "share": 0.344,
+   "size": 620
+  }
+ ]
+}

@@ -332,7 +332,6 @@ bandit exit 0
 Acceptance criteria: silhouette 0.706 ≥ 0.30, seed ARI 1.0000 ≥ 0.90, anomaly test F1 1.0000 ≥ 0.80, ALS test RMSE
 0.7102 is 39.6% below the global mean (1.1751) and 39.7% below the bias baseline (1.1775), headline numbers identical
 to v1, new tables and intervals in the report. Spec C v2 → Verified.
-=======
 ## Part E — run everything in Docker (spec E v2), 2026-12-18
 
 Docker 29.10.2, Compose v5.8.1, Docker VM 8 CPUs / 7.7 GB (arm64). Port 8001 was taken by a local API, so these
@@ -568,3 +567,92 @@ submission: FAIL
 `check_submission` fails only on the short-lived remote branches, which are merged and deleted before the deadline.
 Spec E v3 → Implemented (not Verified: the Compose + Qwen `/assist` run on the user's Mac, with the D v6 timing check,
 is still required).
+
+## Part F — spec F-ops-dashboard v1, OrderIQ Kitchen Console (2026-12-18)
+
+Environment for this run: Python 3.12 venv from `requirements.txt` without `torch` and `shap` (the CPU
+wheel index is not reachable from this machine), 16 GB RAM.
+
+Tests written first and run red before any implementation:
+```
+$ pytest -m part_f -q
+39 failed, 2 passed, 328 deselected, 2 warnings, 10 errors in 34.26s
+```
+(The 2 that passed were `test_existing_endpoints_unchanged` and `test_cors_off_by_default`, which describe
+behaviour the API already had.)
+
+After implementation:
+```
+$ PYTHONPATH=. python scripts/build_dashboard_data.py --check
+insights: 15 figures, 240 restaurants, 3 segments -> dashboard/insights.json
+$ pytest -m part_f -q
+51 passed, 328 deselected, 1 warning in 5.64s
+$ PYTHONPATH=. python scripts/check_specs.py
+specs: OK
+$ PYTHONPATH=. python scripts/check_repo_policy.py
+repo policy: OK
+$ pytest -m foundation -q
+64 passed, 315 deselected in 0.80s
+$ pytest -m security -q
+95 passed, 284 deselected, 1 warning in 3.96s
+$ pytest -m part_a -q
+19 passed, 360 deselected in 1.63s
+$ pytest -m part_c -q
+16 passed, 363 deselected in 3.27s
+$ pytest -m part_d -q
+110 passed, 1 skipped, 268 deselected in 2.58s
+$ pytest -q tests/test_part_e_api.py tests/test_part_e_fairness.py tests/test_part_e_packaging.py
+60 passed, 1 skipped, 1 warning in 22.90s
+$ pytest -q tests/test_part_e_mlops.py --deselect tests/test_part_e_mlops.py::test_oversized_model_fails_size_gate
+16 passed, 1 deselected in 2.30s
+$ pytest -m part_b -q
+2 failed, 19 passed, 358 deselected in 1.94s
+$ bandit -q -r src app guardrails mlops scripts -x tests  (severity counts)
+     23 LOW
+```
+The browser smoke test (`tests/test_part_f_browser.py`, REQ-F-12) ran, not skipped: headless Chromium opened
+`/ui/` on a locally started API, submitted the default order and read an ETA range and a risk percentage
+with no console errors.
+
+Not shown green here, both unrelated to Part F and the same on `main` in this environment:
+- `pytest -m part_b`: 2 failures, `ModuleNotFoundError: No module named 'torch'` (neural challenger tests).
+- `tests/test_part_e_mlops.py::test_oversized_model_fails_size_gate`: the process is killed for memory
+  here (it appends 25 MB to a model and runs every gate); it is killed the same way on `main`.
+- bandit: 23 LOW findings, all pre-existing (`assert` in scripts and `src/cleaning.py`, `subprocess` in
+  the policy script); none in the new files.
+
+Status: Implemented. To mark Verified, run `make test` in the full environment (with torch) and paste the line.
+
+After merging `main` (spec D v6, spec E v2) into this branch, `insights.json` was stale because the Qwen report's
+MRR changed (0.75 → 0.7382); it was rebuilt from the merged reports:
+```
+$ PYTHONPATH=. python scripts/build_dashboard_data.py
+insights: 15 figures, 240 restaurants, 3 segments -> dashboard/insights.json
+$ pytest -q -m "part_f or foundation or security or part_d"
+273 passed, 1 skipped, 113 deselected, 1 warning in 8.15s
+$ pytest -q tests/test_part_e_api.py tests/test_part_e_packaging.py
+49 passed, 1 skipped, 1 warning in 20.58s
+```
+
+2026-12-20: merged `main` after PR 11 (spec C v2, spec E v3) into the dashboard branch. `insights.json` was stale
+because the Part E report's latency changed (p50 23.8 → 18.9 ms, p95 27.4 → 25.0 ms); it was rebuilt. The serving
+`Dockerfile` now copies `dashboard/` so `/ui/` also works in the image. A stray `=======` line left on `main` in this
+log was removed.
+```
+$ PYTHONPATH=. python scripts/build_dashboard_data.py
+insights: 15 figures, 240 restaurants, 3 segments -> dashboard/insights.json
+$ pytest -q -m "part_f or foundation or security or part_d or part_c or part_a"
+322 passed, 1 skipped, 94 deselected, 1 warning in 14.04s
+$ pytest -q tests/test_part_e_api.py tests/test_part_e_packaging.py tests/test_part_e_v3.py tests/test_part_e_fairness.py
+76 passed, 1 skipped, 1 warning in 23.66s
+$ pytest -q tests/test_part_e_mlops.py
+17 passed in 2.61s
+$ pytest -q tests/test_part_e_compose.py
+7 passed, 1 skipped in 0.03s
+$ pytest -q -m part_b
+2 failed, 19 passed, 396 deselected in 1.79s      (both: ModuleNotFoundError: No module named 'torch', not installable here)
+$ PYTHONPATH=. python scripts/check_specs.py
+specs: OK
+$ PYTHONPATH=. python scripts/check_repo_policy.py
+repo policy: OK
+```

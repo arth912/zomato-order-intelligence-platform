@@ -11,6 +11,7 @@ Status (newest spec version in `specs/`; `PYTHONPATH=. python scripts/check_subm
 - Part C (customer intelligence): Verified
 - Part D (support assistant, spec v6): Verified on local Qwen (qwen3:1.7b with qwen3-embedding:0.6b): 14 of 16 golden questions answered, 16 of 16 informal ones with an acceptable document, median /assist time 3.4 s. Two stub targets are missed and documented in the stub report.
 - Part E (serving, MLOps, responsible AI, spec v3): Implemented. The serving image is 644 MiB (limit < 1,024 MiB, REQ-E-27): `/assist` now ranks the 18 help-centre documents with an in-memory cosine index, so chromadb is no longer in the image. `docker compose` runs the API with Qwen and the whole pipeline in Docker. Verified needs one Compose run with Qwen on the Mac.
+- Part F (web dashboard, OrderIQ Kitchen Console at `/ui/`): Implemented.
 - The commit-history rule (12+ commits on 8+ days in 1–20 Dec 2026) and the main-only rule are checked by `scripts/check_submission.py`.
 
 ## How this project is run (spec-driven)
@@ -66,8 +67,9 @@ Each prints its key result in one line; reports are written to `reports/`.
 | 8 | `PYTHONPATH=. python scripts/partD_assistant_eval.py [--backend stub\|qwen]` | triage accuracy, Hit@3/MRR, threshold |
 | 9 | `PSEUDONYM_KEY=<key> PYTHONPATH=. python scripts/partE_mlops.py` | gates, p95 latency, drift alerts, max FPR gap |
 | 10 | `PYTHONPATH=. python tests/api_checks.py` | all API assertions pass |
+| 11 | `PYTHONPATH=. python scripts/build_dashboard_data.py` | figures, restaurants and segments written to `dashboard/insights.json` |
 
-Run the API: `PSEUDONYM_KEY=<key> PYTHONPATH=. .venv/bin/uvicorn app.main:app --port 8000` then open `/docs` locally. The API refuses to start without `PSEUDONYM_KEY` or if a model file differs from `models/manifest.json` (rewrite it with `PYTHONPATH=. python -m mlops.pipeline_gates`).
+Run the API: `PSEUDONYM_KEY=<key> PYTHONPATH=. .venv/bin/uvicorn app.main:app --port 8000` then open `/docs` locally, or `/ui/` for the OrderIQ Kitchen Console (check an order, compare what-ifs, ask the help bot, read the model report). To host the console's static files elsewhere, set `DASHBOARD_ORIGINS` to that page's exact origin and enter the API address under Model report. The API refuses to start without `PSEUDONYM_KEY` or if a model file differs from `models/manifest.json` (rewrite it with `PYTHONPATH=. python -m mlops.pipeline_gates`).
 
 ## Repository layout
 
@@ -81,7 +83,8 @@ reports/      partA_data_audit.md partB_*.md partC_customer_intelligence.md part
 experiments/  experiment_log.csv
 models/       eta_pipeline.joblib cancel_pipeline.joblib cancel_threshold.json cancel_mlp.pt
 prompts/      triage_zero_shot.txt triage_few_shot.txt rag_answer.txt judge_rubric.txt
-app/          main.py (FastAPI)       guardrails/  input_guard.py output_guard.py
+app/          main.py (FastAPI), dashboard.py (/ui/ mount, CSP, CORS)       guardrails/  input_guard.py output_guard.py
+dashboard/    index.html styles.css app.js insights.json   (static console, no build, no outside requests)
 mlops/        pipeline_gates.py monitoring.py drift.py
 tests/        pytest suite + api_checks.py       docs/  verification_log.md model cards decisions.md
 logs/ chroma_store/   gitignored runtime output

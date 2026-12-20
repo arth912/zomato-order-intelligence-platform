@@ -21,6 +21,7 @@ COPY app/ app/
 COPY src/ src/
 COPY mlops/ mlops/
 COPY guardrails/ guardrails/
+COPY dashboard/ dashboard/
 COPY prompts/ prompts/
 COPY models/ models/
 COPY data/restaurants.csv data/help_center.json data/golden_set.json data/oos_questions.json data/
