@@ -1,19 +1,18 @@
-"""Build Part D's guarded support assistant for the /assist endpoint (spec E v1, REQ-E-19).
+"""Build Part D's guarded support assistant for the /assist endpoint (spec E v1, REQ-E-19; spec E v3, REQ-E-26).
 
 The scope threshold is re-derived at start-up with Part D's own rule (REQ-D-10): balanced accuracy on the
 calibration half (golden questions 1-8 and the first half of the out-of-scope set). The holdout half is never used.
-The Chroma index lives in a writable working directory (ASSIST_CHROMA_PATH), never in the image.
+Dense retrieval uses an in-memory cosine index over the 18 documents, built on the first /assist call and never
+written to disk, so the serving image needs no chromadb. Its scores match Part D's Chroma retriever (REQ-E-26).
 """
 from __future__ import annotations
 
 import json
-import os
-import tempfile
 from pathlib import Path
 
 from src import rag
 from src.backends import get_embedder, get_llm
-from src.retrieval import DenseRetriever, HybridRetriever, LexicalRetriever, build_index
+from src.retrieval import HybridRetriever, InMemoryDenseRetriever, LexicalRetriever
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -26,8 +25,7 @@ def build_assistant(log_path: Path | str | None) -> rag.SupportAssistant:
     docs = _load("help_center.json")
     golden, oos = _load("golden_set.json"), _load("oos_questions.json")
     embedder, llm = get_embedder(), get_llm()
-    chroma = os.environ.get("ASSIST_CHROMA_PATH") or tempfile.mkdtemp(prefix="orderiq-chroma-")
-    dense = DenseRetriever(build_index(docs, chroma, embedder), embedder)
+    dense = InMemoryDenseRetriever(docs, embedder)
     hybrid = HybridRetriever(LexicalRetriever(docs), dense)
     probe = rag.SupportAssistant(hybrid, dense, llm, 0.0, docs=docs)
     half = len(oos) // 2

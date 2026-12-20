@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# OrderIQ serving image (spec E v1, REQ-E-15). Build: docker build -t orderiq .
+# OrderIQ serving image (spec E v3, REQ-E-15; no chromadb, REQ-E-26). Build: docker build -t orderiq .
 # Run: docker run --rm -p 8000:8000 -e PSEUDONYM_KEY=<random hex> orderiq
 FROM python:3.12-slim
 
@@ -7,7 +7,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/srv \
     PREDICTION_LOG_PATH=/srv/logs/predictions.jsonl \
-    ASSIST_CHROMA_PATH=/srv/logs/chroma \
     USE_LLM_STUB=1
 
 WORKDIR /srv
@@ -22,6 +21,7 @@ COPY app/ app/
 COPY src/ src/
 COPY mlops/ mlops/
 COPY guardrails/ guardrails/
+COPY dashboard/ dashboard/
 COPY prompts/ prompts/
 COPY models/ models/
 COPY data/restaurants.csv data/help_center.json data/golden_set.json data/oos_questions.json data/

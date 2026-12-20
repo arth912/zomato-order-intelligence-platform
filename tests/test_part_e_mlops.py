@@ -77,8 +77,12 @@ def test_failing_model_blocks_promotion(model_dir):  # REQ-E-8
     assert json.loads((model_dir / "manifest.json").read_text())["marker"] == "old"
 
 
-def test_oversized_model_fails_size_gate(model_dir):  # REQ-E-8
+def test_oversized_model_fails_size_gate(model_dir, monkeypatch):  # REQ-E-8
     g = require("mlops.pipeline_gates")
+
+    def no_load(path, *a, **k):  # the padded file must never be read into memory (REQ-E-25)
+        raise AssertionError("model file opened after failed size gate")
+    monkeypatch.setattr(g.joblib, "load", no_load)
     train, test = _data()
     with open(model_dir / "cancel_pipeline.joblib", "ab") as fh:
         fh.write(b"\0" * (25 * 1024 * 1024))
