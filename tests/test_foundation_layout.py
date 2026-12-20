@@ -1,4 +1,4 @@
-"""REQ-F-1 REQ-F-6 REQ-F-8: layout, ignore rules, CLAUDE.md rules."""
+"""REQ-F-1 REQ-F-6 REQ-F-8: layout, ignore rules, PROJECT_RULES.md rules."""
 from pathlib import Path
 import pytest
 
@@ -7,7 +7,7 @@ pytestmark = pytest.mark.foundation
 
 DIRS = ["data", "src", "scripts", "reports", "experiments", "models", "prompts", "app",
         "guardrails", "mlops", "tests", "docs", "specs"]
-FILES = ["README.md", "requirements.txt", ".gitignore", ".dockerignore", "CLAUDE.md", ".env.example"]
+FILES = ["README.md", "requirements.txt", ".gitignore", ".dockerignore", "PROJECT_RULES.md", ".env.example"]
 
 
 @pytest.mark.parametrize("d", DIRS)
@@ -35,5 +35,5 @@ def test_env_example_has_placeholders_only():  # REQ-F-6
     "Spec first", "Tests second", "Verify fourth", "new version file", "Supersedes",
     "redact", "PSEUDONYM_KEY", "bandit", "pip-audit", "check_repo_policy",
 ])
-def test_claude_md_rules(phrase):  # REQ-F-8
-    assert phrase in (ROOT / "CLAUDE.md").read_text()
+def test_project_rules_md(phrase):  # REQ-F-8
+    assert phrase in (ROOT / "PROJECT_RULES.md").read_text()

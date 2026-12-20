@@ -1,4 +1,4 @@
-# CLAUDE.md — OrderIQ project rules
+# PROJECT_RULES.md — OrderIQ project rules
 
 OrderIQ is a synthetic, reproducible order-intelligence system (ETA model, cancellation-risk model,
 neural challenger, segmentation/anomaly/recommender, RAG support assistant, served API).

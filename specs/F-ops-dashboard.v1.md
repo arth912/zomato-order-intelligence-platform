@@ -18,7 +18,7 @@ colleague's dashboard for the same brief, but with its own identity and layout, 
 | Scenarios | one request per scenario | one `POST /predict/batch` call for all scenarios, shown as a delta table against the base order |
 
 The approved look is the design mock-up "OrderIQ Console design" (food-app version, approved by the user on
-2026-12-18). Because the repo is text only (CLAUDE.md §5), the console is a handful of text files. Icons are inline
+2026-12-18). Because the repo is text only (PROJECT_RULES.md §5), the console is a handful of text files. Icons are inline
 SVG paths inside the HTML/JS (no `.svg` files), fonts are the system stack (no web-font download), and every number on the
 Insights page comes from a re-runnable script.
 

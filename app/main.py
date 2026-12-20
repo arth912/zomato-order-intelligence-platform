@@ -1,4 +1,5 @@
-"""OrderIQ serving API (spec E v1, REQ-E-1..7, REQ-E-19; console at /ui/ per spec F v1).
+"""OrderIQ serving API (spec E v1, REQ-E-1..7, REQ-E-19; brief route names per spec E v4, REQ-E-30;
+console at /ui/ per spec F v1).
 
 Run: PYTHONPATH=. uvicorn app.main:app --port 8000   (needs PSEUDONYM_KEY and models/manifest.json)
 """
@@ -20,8 +21,8 @@ from fastapi.responses import JSONResponse
 
 from app.dashboard import install_dashboard, origins_from_env
 from app.model_store import MODELS_DIR, LoadedModels, load_models
-from app.schemas import (AssistRequest, AssistResponse, BatchRequest, BatchResponse, OrderRequest,
-                         Prediction)
+from app.schemas import (AssistRequest, AssistResponse, BatchRequest, BatchResponse, CancelRiskResponse,
+                         EtaResponse, GuardDecisions, OrderRequest, Prediction, SupportAskResponse)
 from src.security.redact import pseudonymise
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,6 +36,34 @@ def predict_frame(models: LoadedModels, frame: pd.DataFrame) -> tuple[list[float
     eta = models.eta.predict(frame)
     prob = models.cancel.predict_proba(frame)[:, 1]
     return [float(x) for x in eta], [float(x) for x in prob]
+
+
+INPUT_BLOCK = {"too_long", "prompt_injection"}
+OUTPUT_BLOCK = {"citation_not_retrieved", "missing_citation", "multiple_citations", "pii", "ungrounded_figure"}
+MODEL_STOP = {"model_refused", "model_truncated"}
+
+
+def guard_decisions(reason: str) -> GuardDecisions:
+    """Map the assistant's single refusal reason to the three guard decisions the brief asks for."""
+    if reason in INPUT_BLOCK:
+        return GuardDecisions(input_guard="blocked", threshold_guard="not_reached", output_guard="not_reached",
+                              reason=reason)
+    if reason == "out_of_scope":
+        return GuardDecisions(input_guard="passed", threshold_guard="refused", output_guard="not_reached",
+                              reason=reason)
+    return GuardDecisions(input_guard="passed", threshold_guard="passed",
+                          output_guard="blocked" if reason in OUTPUT_BLOCK else
+                          "not_reached" if reason in MODEL_STOP else "passed", reason=reason)
+
+
+def feature_lists(models: LoadedModels) -> dict:
+    """Request fields plus each saved pipeline's engineered feature names (after build_features)."""
+    out = {"request_fields": list(OrderRequest.model_fields)}
+    for name, pipe in (("eta", models.eta), ("cancel", models.cancel)):
+        prep = pipe.named_steps.get("prep")
+        names = getattr(prep, "feature_names_in_", None)
+        out[name] = [str(f) for f in names] if names is not None else [n for n, _ in pipe.steps]
+    return out
 
 
 def _frame(orders: list[OrderRequest]) -> pd.DataFrame:
@@ -145,6 +174,42 @@ def create_app(models_dir: Path | str = MODELS_DIR, log_path: Path | str | None 
         _write_log(records)
         return preds
 
+    def _assistant():
+        # Built on first use: Part D's guards run before and after the model; its log holds no raw text.
+        if "assistant" not in state:
+            from app.assistant import build_assistant
+            state["assistant"] = build_assistant(log_path.parent / "assistant.jsonl")
+        return state["assistant"]
+
+    @app.get("/")
+    def welcome() -> dict:  # REQ-E-30
+        return {"message": "Welcome to the OrderIQ order-intelligence API. See /docs for the endpoints."}
+
+    @app.get("/info")
+    def info() -> dict:  # REQ-E-30
+        m: LoadedModels = state["models"]
+        return {"models": {"eta": {"name": "eta_pipeline", "version": m.versions["eta"]},
+                           "cancel": {"name": "cancel_pipeline", "version": m.versions["cancel"]}},
+                "threshold": m.threshold, "features": feature_lists(m)}
+
+    @app.post("/predict/eta", response_model=EtaResponse)
+    def predict_eta(order: OrderRequest) -> EtaResponse:  # REQ-E-30
+        p = _predict([order])[0]
+        return EtaResponse(eta_minutes=p.eta_min, model_version=p.model_versions["eta"])
+
+    @app.post("/predict/cancel-risk", response_model=CancelRiskResponse)
+    def predict_cancel_risk(order: OrderRequest) -> CancelRiskResponse:  # REQ-E-30
+        p = _predict([order])[0]
+        return CancelRiskResponse(cancel_probability=p.cancel_probability, flag=int(p.cancel_flag),
+                                  threshold=p.threshold, model_version=p.model_versions["cancel"])
+
+    @app.post("/support/ask", response_model=SupportAskResponse)
+    def support_ask(req: AssistRequest) -> SupportAskResponse:  # REQ-E-30
+        out = _assistant().answer(req.question, session_id=uuid.uuid4().hex)
+        return SupportAskResponse(answer=out["answer"], refused=out["refused"],
+                                  sources=[out["doc_id"]] if out["doc_id"] else [],
+                                  guardrails=guard_decisions(out["reason"]))
+
     @app.get("/health")
     def health() -> dict:
         m: LoadedModels = state["models"]
@@ -160,11 +225,7 @@ def create_app(models_dir: Path | str = MODELS_DIR, log_path: Path | str | None 
 
     @app.post("/assist", response_model=AssistResponse)
     def assist(req: AssistRequest) -> AssistResponse:
-        # Built on first use: Part D's guards run before and after the model; its log holds no raw text.
-        if "assistant" not in state:
-            from app.assistant import build_assistant
-            state["assistant"] = build_assistant(log_path.parent / "assistant.jsonl")
-        out = state["assistant"].answer(req.question, session_id=uuid.uuid4().hex)
+        out = _assistant().answer(req.question, session_id=uuid.uuid4().hex)
         return AssistResponse(answer=out["answer"], doc_id=out["doc_id"], refused=out["refused"])
 
     return app

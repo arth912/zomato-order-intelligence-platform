@@ -23,4 +23,4 @@ Served by the Part E API behind release gates (ETA RMSE must stay at or below 0.
 The prediction log feeds latency, input-missingness and PSI drift checks; the monsoon (S1) and long-haul (S2)
 scenarios are the main drift risks for this model. ETA error by city is reported there: Pune has the highest
 RMSE and a small positive bias (ETA slightly too long). Details and the retrain rule:
-`reports/partE_mlops_responsible_ai.md`.
+`reports/partE_serving_and_responsible_ai.md`.

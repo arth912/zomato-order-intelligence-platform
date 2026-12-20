@@ -48,7 +48,7 @@ def load_models(models_dir: Path = MODELS_DIR) -> LoadedModels:
         if expected.get(name) != digests[name]:
             raise ModelIntegrityError(f"{name} does not match the manifest")
     threshold = float(json.loads((models_dir / FILES["threshold"]).read_text())["threshold"])
-    # Trusted, repo-local, hash-verified files only (CLAUDE.md section 4).
+    # Trusted, repo-local, hash-verified files only (PROJECT_RULES.md section 4).
     eta = joblib.load(models_dir / FILES["eta"])  # nosec B301
     cancel = joblib.load(models_dir / FILES["cancel"])  # nosec B301
     versions = {"eta": digests[FILES["eta"]][:12], "cancel": digests[FILES["cancel"]][:12]}

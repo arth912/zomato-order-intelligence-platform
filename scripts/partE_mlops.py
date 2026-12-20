@@ -1,7 +1,7 @@
-"""Part E: gates -> promote -> API replay -> monitoring -> drift -> fairness -> report (spec E v3, REQ-E-17).
+"""Part E: gates -> promote -> API replay -> monitoring -> drift -> fairness -> report (spec E v4, REQ-E-17).
 
 Usage: PSEUDONYM_KEY=<key> PYTHONPATH=. python scripts/partE_mlops.py
-Writes reports/partE_mlops_responsible_ai.md and models/manifest.json; replay logs go to logs/ (gitignored).
+Writes reports/partE_serving_and_responsible_ai.md and models/manifest.json; replay logs go to logs/ (gitignored).
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from sklearn.metrics import mean_squared_error, recall_score
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
 
 ROOT = Path(__file__).resolve().parents[1]
-REPORT = ROOT / "reports/partE_mlops_responsible_ai.md"
+REPORT = ROOT / "reports/partE_serving_and_responsible_ai.md"
 LOGS = ROOT / "logs"
 SEED = 42
 TOP_FEATURES = ["distance_km", "weather", "rider_load", "payment_mode", "order_value_inr"]
@@ -144,7 +144,7 @@ def main() -> int:
     lines = [
         "# Part E: serving, MLOps and responsible AI",
         "",
-        "Re-run: `PSEUDONYM_KEY=<key> PYTHONPATH=. python scripts/partE_mlops.py` (spec E v3). All data is synthetic.",
+        "Re-run: `PSEUDONYM_KEY=<key> PYTHONPATH=. python scripts/partE_mlops.py` (spec E v4). All data is synthetic.",
         "The test set is used only to check fixed gate limits and to report; every threshold and bin edge "
         "comes from the training set.",
         "",

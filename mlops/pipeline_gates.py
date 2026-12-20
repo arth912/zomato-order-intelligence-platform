@@ -59,7 +59,7 @@ def run_gates(models_dir: Path | str, train: pd.DataFrame, test: pd.DataFrame) -
 
     loaded: dict = {}
 
-    # Trusted, repo-local model files only (CLAUDE.md section 4); each is loaded at most once per run.
+    # Trusted, repo-local model files only (PROJECT_RULES.md section 4); each is loaded at most once per run.
     def load(key):
         if key not in loaded:
             loaded[key] = joblib.load(models_dir / FILES[key])  # nosec B301

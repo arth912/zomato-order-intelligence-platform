@@ -14,7 +14,7 @@ from tests.conftest import require
 
 pytestmark = pytest.mark.part_e
 ROOT = Path(__file__).resolve().parents[1]
-REPORT = ROOT / "reports/partE_mlops_responsible_ai.md"
+REPORT = ROOT / "reports/partE_serving_and_responsible_ai.md"
 
 
 def _fixture():
@@ -124,4 +124,4 @@ def test_responsible_use_section():  # REQ-E-14
 def test_model_cards_link_report(card):  # REQ-E-14
     t = (ROOT / "docs" / card).read_text()
     assert "## Monitoring and fairness" in t
-    assert "partE_mlops_responsible_ai.md" in t
+    assert "partE_serving_and_responsible_ai.md" in t

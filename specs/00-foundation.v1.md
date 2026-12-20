@@ -1,5 +1,5 @@
 # Foundation: repository, data protection and security
-Spec-ID: 00-foundation        Version: 1        Status: Verified
+Spec-ID: 00-foundation        Version: 1        Status: Superseded by v2
 Supersedes: none
 Brief: Submission Guidelines, Repository layout, Secrets
 
@@ -15,7 +15,7 @@ scanning, and policy checks that mirror the grading rules (text only, no externa
 - REQ-F-5: `check_repo_policy.py` fails on: committed `.env`, secret-looking strings, `.ipynb`, image/PDF/video files, external URLs in README/reports/docs/code (except allow-listed test files), model files over 25 MB.
 - REQ-F-6: `.gitignore` excludes `.env`, `logs/`, `chroma_store/`, `__pycache__/`, virtualenvs, notebooks; `.env.example` holds placeholders only.
 - REQ-F-7: `check_specs.py` fails on a spec missing its header/sections, an untested `REQ-*`, or a superseded spec without a successor.
-- REQ-F-8: `CLAUDE.md` contains the spec-first, versioning, data-protection and security rules.
+- REQ-F-8: the project-rules file (renamed `PROJECT_RULES.md` in v2) contains the spec-first, versioning, data-protection and security rules.
 - REQ-F-9: No unsafe code patterns in source (`eval`, `exec`, `shell=True`, `pickle.load` outside `models/` loaders).
 
 ## Acceptance criteria

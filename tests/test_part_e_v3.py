@@ -274,5 +274,5 @@ def test_no_chroma_path_in_serving_stack():  # REQ-E-28
 
 def test_part_e_report_names_newest_spec():  # REQ-E-28
     script = (ROOT / "scripts/partE_mlops.py").read_text()
-    assert "spec E v3" in script and "spec E v1" not in script
-    assert "(spec E v3)" in (ROOT / "reports/partE_mlops_responsible_ai.md").read_text()
+    assert "spec E v4" in script and "spec E v1" not in script
+    assert "(spec E v4)" in (ROOT / "reports/partE_serving_and_responsible_ai.md").read_text()

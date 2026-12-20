@@ -4,6 +4,8 @@ Newest first. Every spec creation, version bump or status change gets a line.
 
 | Date | Spec | Version | Change |
 |---|---|---|---|
+| 2026-12-20 | 00-foundation | v2 | Created, Implemented and Verified by the user's request: project-rules file renamed from the assistant-named file to `PROJECT_RULES.md` (REQ-F-8 names the new file); v1 marked Superseded by v2; 422 tests pass |
+| 2026-12-20 | E | v4 | Created, Approved by the user's decision and Implemented: report renamed to the brief's `reports/partE_serving_and_responsible_ai.md` (REQ-E-29) and the brief's routes `GET /`, `GET /info`, `POST /predict/eta`, `POST /predict/cancel-risk`, `POST /support/ask` added over the same serving path (REQ-E-30); v3 marked Superseded by v4; not Verified: the Compose + Qwen run on the user's Mac is still outstanding |
 | 2026-12-18 | F | v1 | Status Implemented: 51 part_f tests pass incl. a headless-browser smoke test; specs and policy OK; not Verified until `make test` runs with torch (2 Part B torch tests and 1 memory-heavy Part E test could not run here); evidence in docs/verification_log.md |
 | 2026-12-18 | F | v1 | Status Approved by the user after revising the look to the food-app style mock-up (light warm theme, no dark mode) |
 | 2026-12-18 | F | v1 | Created as Draft: OrderIQ Console web dashboard (own theme) over the served API and project findings; awaiting approval |
