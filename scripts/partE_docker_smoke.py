@@ -1,4 +1,4 @@
-"""Build the serving image, run it, and compare its predictions with in-process ones (spec E v1, REQ-E-16).
+"""Build the serving image, run it, and compare its predictions with in-process ones (spec E v1, REQ-E-16; image size limit since spec E v3, REQ-E-27).
 
 Usage: PYTHONPATH=. python scripts/partE_docker_smoke.py     (needs Docker; prints 'smoke OK' on success)
 """
@@ -19,6 +19,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from mlops.packaging import MAX_IMAGE_MIB, image_size_ok  # noqa: E402
 from mlops.replay import order_payload  # noqa: E402
 
 IMAGE, NAME, PORT = "orderiq:smoke", "orderiq-smoke", 18000
@@ -55,7 +56,8 @@ def main() -> int:
     build = docker("build", "-q", *extra, "-t", IMAGE, ".")
     print(f"docker build: OK in {time.time() - t0:.0f} s, image id {build.stdout.strip()[:19]}")
     size = int(docker("image", "inspect", IMAGE, "--format", "{{.Size}}").stdout.strip())
-    print(f"image size: {size / 2**20:.0f} MB")
+    size_ok = image_size_ok(size)
+    print(f"image size: {size / 2**20:.0f} MiB ({size:,} bytes; limit < {MAX_IMAGE_MIB} MiB: {'OK' if size_ok else 'FAIL'})")
     user = docker("image", "inspect", IMAGE, "--format", "{{.Config.User}}").stdout.strip()
     print(f"image user: {user}")
     docker("rm", "-f", NAME, check=False)
@@ -83,7 +85,7 @@ def main() -> int:
         print(f"/predict on 5 test rows: max abs difference vs in-process = {worst:.2e}")
         s, a = call("POST", "/assist", {"question": "How long do refunds take?"})
         print(f"/assist: {s} doc_id={a['doc_id']} refused={a['refused']}")
-        ok = status == 200 and worst <= 1e-6 and user not in ("", "root", "0") and s == 200
+        ok = status == 200 and worst <= 1e-6 and user not in ("", "root", "0") and s == 200 and size_ok
     finally:
         docker("rm", "-f", NAME, check=False)
     print("smoke OK" if ok else "smoke FAILED")
