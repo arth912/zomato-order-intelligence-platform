@@ -9,5 +9,5 @@ Customer message:
 $question
 QUESTION>>>
 
-Reply directly to the customer ("you") in one or two short sentences, using only facts from the policy document above.
+Reply directly to the customer ("you") in one or two short sentences (never more than 100 words), using only facts from the policy document above.
 Do not add numbers, amounts or time limits that are not written in the policy document.

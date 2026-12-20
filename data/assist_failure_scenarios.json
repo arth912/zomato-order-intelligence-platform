@@ -1,0 +1,19 @@
+[
+ {"scenario": "wrong dish, refund not in bank", "question": "I have order biriyani and they deliver chines I request refund but it didn't added to my bank", "acceptable_doc_ids": ["ZPOL-RF-01"]},
+ {"scenario": "wrong dish", "question": "ordered paneer butter masala got chicken curry instead, i am veg", "acceptable_doc_ids": ["ZPOL-RF-01"]},
+ {"scenario": "wrong dish, typo", "question": "they send me diffrent food not what i orderd", "acceptable_doc_ids": ["ZPOL-RF-01"]},
+ {"scenario": "someone else's order", "question": "got someone elses order in my bag, where is my food", "acceptable_doc_ids": ["ZPOL-RF-01"]},
+ {"scenario": "missing item", "question": "only 1 pizza came out of 2, other is not there", "acceptable_doc_ids": ["ZPOL-RF-01"]},
+ {"scenario": "missing item, typo", "question": "drink was mising from my parcel", "acceptable_doc_ids": ["ZPOL-RF-01"]},
+ {"scenario": "item never delivered", "question": "didnt get my food but money gone, refund", "acceptable_doc_ids": ["ZPOL-RF-01", "ZPOL-PY-01"]},
+ {"scenario": "wrong item, refund pending", "question": "complained about wrong item 2 days ago still no refund in my account", "acceptable_doc_ids": ["ZPOL-RF-01"]},
+ {"scenario": "cancel before accept, refund pending", "question": "i cancled immediately after ordering, refund not credited yet", "acceptable_doc_ids": ["ZPOL-RF-02"]},
+ {"scenario": "cancel after cooking", "question": "cancelled but restaurant had already started making it, how much refund", "acceptable_doc_ids": ["ZPOL-RF-03"]},
+ {"scenario": "payment cut, no order", "question": "amount deducted from bank but order failed", "acceptable_doc_ids": ["ZPOL-PY-01"]},
+ {"scenario": "late, Hinglish", "question": "khana bahut late aaya 1 hour, compensation milega?", "acceptable_doc_ids": ["ZPOL-DL-01"]},
+ {"scenario": "late, typo", "question": "delivry is very late than the time shown", "acceptable_doc_ids": ["ZPOL-DL-01"]},
+ {"scenario": "rider unreachable", "question": "delivery boy not responding to calls", "acceptable_doc_ids": ["ZPOL-DL-02"]},
+ {"scenario": "bad food, typo", "question": "food was stale and smelling, can i complaint", "acceptable_doc_ids": ["ZPOL-QL-01"]},
+ {"scenario": "cash on delivery", "question": "cod not showing for my big order of 3500", "acceptable_doc_ids": ["ZPOL-PY-02"]},
+ {"scenario": "two coupons", "question": "can i apply 2 coupons at once", "acceptable_doc_ids": ["ZPOL-PR-01"]}
+]

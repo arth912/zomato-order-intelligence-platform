@@ -4,6 +4,7 @@ Newest first. Every spec creation, version bump or status change gets a line.
 
 | Date | Spec | Version | Change |
 |---|---|---|---|
+| 2026-12-20 | D | v7 | Implemented by the user's request: help-bot query expansion (typo fixes plus policy wording, never wrong-item words on a cancelled order) after a live miss (wrong dish answered with ZPOL-RF-03), 17 failure scenarios in `data/assist_failure_scenarios.json` (top-3 10/17 -> 17/17), answers capped at 100 words; stub golden hybrid Hit@3 0.6250 -> 0.9375, MRR 0.6042 -> 0.9104; 424 tests pass; Qwen report not re-run |
 | 2026-12-20 | 00-foundation | v2 | Created, Implemented and Verified by the user's request: project-rules file renamed from the assistant-named file to `PROJECT_RULES.md` (REQ-F-8 names the new file); v1 marked Superseded by v2; 422 tests pass |
 | 2026-12-20 | E | v4 | Created, Approved by the user's decision and Implemented: report renamed to the brief's `reports/partE_serving_and_responsible_ai.md` (REQ-E-29) and the brief's routes `GET /`, `GET /info`, `POST /predict/eta`, `POST /predict/cancel-risk`, `POST /support/ask` added over the same serving path (REQ-E-30); v3 marked Superseded by v4; not Verified: the Compose + Qwen run on the user's Mac is still outstanding |
 | 2026-12-18 | F | v1 | Status Implemented: 51 part_f tests pass incl. a headless-browser smoke test; specs and policy OK; not Verified until `make test` runs with torch (2 Part B torch tests and 1 memory-heavy Part E test could not run here); evidence in docs/verification_log.md |
