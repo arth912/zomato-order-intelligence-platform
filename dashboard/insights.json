@@ -7,12 +7,12 @@
   },
   "api_p50_ms": {
    "label": "API latency p50 (ms)",
-   "source": "reports/partE_mlops_responsible_ai.md",
+   "source": "reports/partE_serving_and_responsible_ai.md",
    "value": 18.9
   },
   "api_p95_ms": {
    "label": "API latency p95 (ms)",
-   "source": "reports/partE_mlops_responsible_ai.md",
+   "source": "reports/partE_serving_and_responsible_ai.md",
    "value": 25.0
   },
   "cancel_fn_cost": {
@@ -47,7 +47,7 @@
   },
   "fpr_gap_max": {
    "label": "Largest false-positive-rate gap",
-   "source": "reports/partE_mlops_responsible_ai.md",
+   "source": "reports/partE_serving_and_responsible_ai.md",
    "value": 0.257
   },
   "recommender_rmse": {

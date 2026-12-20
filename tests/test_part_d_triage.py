@@ -49,7 +49,7 @@ def test_prompts_exist_with_placeholders():  # REQ-D-2
 def test_prompt_loader_rejects_unknown_names():  # REQ-D-2
     p = require("src.prompts")
     with pytest.raises(ValueError):
-        p.load("../CLAUDE")
+        p.load("../PROJECT_RULES")
 
 
 def test_few_shot_examples_only_from_training_templates():  # REQ-D-1 REQ-D-2

@@ -32,9 +32,9 @@ REPORT_FIGURES = [
      r"Achieved: Hit@3 = (\d+(?:\.\d+)?)"),
     ("support_mrr", "Support retrieval MRR", "reports/partD_support_assistant_qwen.md",
      r"Achieved: Hit@3 = [\d.]+, MRR = (\d+(?:\.\d+)?)"),
-    ("api_p50_ms", "API latency p50 (ms)", "reports/partE_mlops_responsible_ai.md", r"p50 \*\*(\d+(?:\.\d+)?) ms\*\*"),
-    ("api_p95_ms", "API latency p95 (ms)", "reports/partE_mlops_responsible_ai.md", r"p95 \*\*(\d+(?:\.\d+)?) ms\*\*"),
-    ("fpr_gap_max", "Largest false-positive-rate gap", "reports/partE_mlops_responsible_ai.md",
+    ("api_p50_ms", "API latency p50 (ms)", "reports/partE_serving_and_responsible_ai.md", r"p50 \*\*(\d+(?:\.\d+)?) ms\*\*"),
+    ("api_p95_ms", "API latency p95 (ms)", "reports/partE_serving_and_responsible_ai.md", r"p95 \*\*(\d+(?:\.\d+)?) ms\*\*"),
+    ("fpr_gap_max", "Largest false-positive-rate gap", "reports/partE_serving_and_responsible_ai.md",
      r"Largest FPR gap: \*\*(\d+(?:\.\d+)?)\*\*"),
 ]
 

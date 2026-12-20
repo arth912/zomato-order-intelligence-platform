@@ -25,4 +25,4 @@ audit finds the largest gap by payment mode: cash-on-delivery orders get a much 
 card, UPI or wallet orders. A what-if with per-payment-mode thresholds (chosen on training out-of-fold
 probabilities) closes most of that gap at a higher cost per 1,000 orders; the served threshold is unchanged.
 Because payment mode can act as a proxy for income, the score may only trigger soft actions. Details:
-`reports/partE_mlops_responsible_ai.md`.
+`reports/partE_serving_and_responsible_ai.md`.

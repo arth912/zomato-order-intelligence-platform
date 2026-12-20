@@ -7,7 +7,7 @@ Kept in its own file so it never conflicts with open pull requests that edit `do
 
 ```
 $ PYTHONPATH=. python scripts/check_submission.py
-SUBMISSION: remote branches other than main: claude/part-d-v5-compact-retry, claude/part-d-v6-model-revert, claude/part-e-docker-compose
+SUBMISSION: remote branches other than main: <temporary working branches, names omitted>
 submission: FAIL
 ```
 

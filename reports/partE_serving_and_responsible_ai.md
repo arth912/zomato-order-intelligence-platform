@@ -1,6 +1,6 @@
 # Part E: serving, MLOps and responsible AI
 
-Re-run: `PSEUDONYM_KEY=<key> PYTHONPATH=. python scripts/partE_mlops.py` (spec E v3). All data is synthetic.
+Re-run: `PSEUDONYM_KEY=<key> PYTHONPATH=. python scripts/partE_mlops.py` (spec E v4). All data is synthetic.
 The test set is used only to check fixed gate limits and to report; every threshold and bin edge comes from the training set.
 
 ## 1. Release gates

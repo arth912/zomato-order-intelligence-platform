@@ -1,6 +1,6 @@
 # Verification log
 
-Real command output, pasted after each run (CLAUDE.md step 4). Newest part last.
+Real command output, pasted after each run (PROJECT_RULES.md step 4). Newest part last.
 
 ## Part C — spec C-customer-intelligence v1 (2026-12-12)
 
@@ -192,7 +192,7 @@ $ pytest   (whole suite)
 
 $ PYTHONPATH=. python scripts/check_submission.py
 SUBMISSION: commits on only 6 distinct days in the window (need 8)
-SUBMISSION: remote branches other than main: claude/project-thread-3u2gy7, claude/project-thread-jv6l1v, claude/project-thread-s10rh3, part-b-predictive-models, work
+SUBMISSION: remote branches other than main: <temporary working branches, names omitted>
 submission: FAIL
 ```
 
@@ -561,7 +561,7 @@ $ bandit -q -ll -r src app mlops scripts guardrails
 $ PYTHONPATH=. python tests/api_checks.py
 all 13 API checks passed
 $ PYTHONPATH=. python scripts/check_submission.py
-SUBMISSION: remote branches other than main: claude/part-d-v5-compact-retry, claude/part-d-v6-model-revert, claude/part-e-docker-compose, claude/project-thread-jhzhpz, claude/project-thread-s10rh3, claude/project-thread-tr10r6
+SUBMISSION: remote branches other than main: <temporary working branches, names omitted>
 submission: FAIL
 ```
 `check_submission` fails only on the short-lived remote branches, which are merged and deleted before the deadline.
@@ -656,3 +656,32 @@ specs: OK
 $ PYTHONPATH=. python scripts/check_repo_policy.py
 repo policy: OK
 ```
+
+## 2026-12-20 — spec E v4 (brief route names, report path) and 00-foundation v2 (rules file renamed)
+
+```
+$ PYTHONPATH=. python -m pytest -q
+419 passed, 3 skipped, 1 warning in 31.91s
+$ PYTHONPATH=. python -m pytest -q -m "foundation or security"
+159 passed, 263 deselected, 1 warning in 3.97s
+$ PYTHONPATH=. python scripts/check_specs.py
+specs: OK
+$ PYTHONPATH=. python scripts/check_repo_policy.py
+repo policy: OK
+$ PYTHONPATH=. python tests/api_checks.py   (last 12 lines)
+ok  p95 latency 24.2 ms <= 150 ms
+ok  log has no raw restaurant_id or body
+ok  assist answers in-scope question
+ok  assist refuses prompt injection
+ok  GET / welcome 200
+ok  GET /info lists both models and features
+ok  /predict/eta equals offline within 1e-9
+ok  /predict/cancel-risk equals offline and uses saved threshold
+ok  /predict/eta items=0 -> 422
+ok  /support/ask refuses injection at the input guard
+ok  /support/ask answers with sources
+all 20 API checks passed
+```
+
+The 3 skipped tests need Ollama with RUN_QWEN=1 or Docker with RUN_DOCKER=1. E v4 stays Implemented until the
+Compose + Qwen run on the Mac.

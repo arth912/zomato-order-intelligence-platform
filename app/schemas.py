@@ -73,3 +73,31 @@ class AssistResponse(BaseModel):
     answer: str
     doc_id: str | None
     refused: bool
+
+
+# ---- Brief route names (spec E v4, REQ-E-30) -------------------------------------------------------
+
+class EtaResponse(BaseModel):
+    eta_minutes: float
+    model_version: str
+
+
+class CancelRiskResponse(BaseModel):
+    cancel_probability: float
+    flag: int
+    threshold: float
+    model_version: str
+
+
+class GuardDecisions(BaseModel):
+    input_guard: Literal["passed", "blocked"]
+    threshold_guard: Literal["passed", "refused", "not_reached"]
+    output_guard: Literal["passed", "blocked", "not_reached"]
+    reason: str
+
+
+class SupportAskResponse(BaseModel):
+    answer: str
+    refused: bool
+    sources: list[str]
+    guardrails: GuardDecisions

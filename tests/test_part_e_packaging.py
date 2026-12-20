@@ -84,7 +84,7 @@ def test_verification_log_has_docker_evidence():  # REQ-E-16
 
 def test_run_script_and_report_exist():  # REQ-E-17
     assert (ROOT / "scripts/partE_mlops.py").exists()
-    t = (ROOT / "reports/partE_mlops_responsible_ai.md").read_text().lower()
+    t = (ROOT / "reports/partE_serving_and_responsible_ai.md").read_text().lower()
     for s in ["gates", "latency", "monitoring", "drift", "fairness", "responsible use"]:
         assert s in t
 

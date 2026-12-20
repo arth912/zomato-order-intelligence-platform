@@ -197,7 +197,7 @@ def test_scenario_construction():  # REQ-E-11
 
 
 def test_report_has_drift_and_retrain_rule():  # REQ-E-11
-    p = ROOT / "reports/partE_mlops_responsible_ai.md"
+    p = ROOT / "reports/partE_serving_and_responsible_ai.md"
     assert p.exists(), "run scripts/partE_mlops.py"
     t = p.read_text().lower()
     for s in ["s0", "s1", "s2", "s3", "psi", "retrain", "prediction log"]:

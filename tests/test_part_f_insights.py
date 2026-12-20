@@ -81,8 +81,8 @@ def test_segment_sizes_from_pipeline(ins):  # REQ-F-8
     ("anomaly_f1", "reports/partC_customer_intelligence.md", r"anomaly F1 \(test\): ([\d.]+)"),
     ("recommender_rmse", "reports/partC_customer_intelligence.md", r"recommender RMSE \(ALS, test\): ([\d.]+)"),
     ("support_hit_at_3", "reports/partD_support_assistant_qwen.md", r"Achieved: Hit@3 = ([\d.]+)"),
-    ("api_p95_ms", "reports/partE_mlops_responsible_ai.md", r"p95 \*\*([\d.]+) ms\*\*"),
-    ("fpr_gap_max", "reports/partE_mlops_responsible_ai.md", r"Largest FPR gap: \*\*([\d.]+)\*\*"),
+    ("api_p95_ms", "reports/partE_serving_and_responsible_ai.md", r"p95 \*\*([\d.]+) ms\*\*"),
+    ("fpr_gap_max", "reports/partE_serving_and_responsible_ai.md", r"Largest FPR gap: \*\*([\d.]+)\*\*"),
 ])
 def test_report_lines(ins, key, path, pattern):  # REQ-F-8
     text = (ROOT / path).read_text().replace("**anomaly", "anomaly").replace("**recommender", "recommender")
