@@ -22,6 +22,7 @@ HELP_CENTER = Path(__file__).resolve().parents[1] / "data" / "help_center.json"
 DOC_ID = re.compile(r"[A-Z]{2,5}-[A-Z]{2}-\d{2}")
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 COMPACT_SENTENCES, COMPACT_CHARS = 2, 400
+MAX_ANSWER_WORDS = 100
 
 
 class _StillTruncated(Exception):
@@ -44,6 +45,18 @@ def parse_selection(reply: str, retrieved: list[str]) -> str | None:
         return None
     doc_id = ids.pop()
     return doc_id if doc_id in retrieved else None
+
+
+def cap_words(text: str, limit: int = MAX_ANSWER_WORDS) -> str:
+    """Keep whole sentences up to `limit` words; a first sentence longer than that is cut at the limit."""
+    if len(text.split()) <= limit:
+        return text
+    kept: list[str] = []
+    for sentence in _SENTENCE_END.split(text.strip()):
+        if len(" ".join(kept + [sentence]).split()) > limit:
+            break
+        kept.append(sentence)
+    return " ".join(kept) if kept else " ".join(text.split()[:limit])
 
 
 def cite(reply: str, doc_id: str) -> str:
@@ -104,7 +117,7 @@ class SupportAssistant:
             compacted |= retried
         except _StillTruncated:
             return self._finish(q, session_id, REFUSAL, None, score, True, "model_truncated", True)
-        raw = raw.strip()
+        raw = cap_words(raw.strip())
         if not raw or REFUSAL in raw:
             return self._finish(q, session_id, REFUSAL, None, score, True, "model_refused", compacted)
         o = output_guard.check(cite(raw, doc_id), dict(ctx), question=q)  # full texts, even after a retry

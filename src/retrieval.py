@@ -37,6 +37,43 @@ class Ranker(Protocol):
     def rank(self, query: str) -> list[tuple[str, float]]: ...
 
 
+# Query expansion (spec D v7): customers rarely use the help centre's words ("they sent chinese" means a wrong
+# item; "didn't added to my bank" means a refund). Each rule adds the policy's own words to the query, so lexical
+# and dense search both see them. Rules were written only from data/assist_failure_scenarios.json, not from any scored set.
+_TYPOS = {"cancle": "cancel", "cancled": "cancelled", "cancell": "cancel", "mising": "missing", "missng": "missing",
+          "diffrent": "different", "differnt": "different", "orderd": "ordered", "delivry": "delivery",
+          "deliverd": "delivered", "refnd": "refund", "complaint": "complain", "allergic": "allergy"}
+_WRONG_ITEM_TERMS = "refunds for wrong or missing items"
+_EXPANSIONS: list[tuple[re.Pattern, str]] = [
+    (re.compile(r"\b(wrong|different|another|someone(?:\s|-)?else'?s?|instead|not what i ordered|swap\w*|mix(?:ed)?[- ]?up)\b"
+                r"|\border(?:ed)?\b.{0,60}\b(deliver\w*|got|came|sent|send|gave)\b(?!.{0,15}\b(late|delay))",
+                re.I), _WRONG_ITEM_TERMS),
+    (re.compile(r"\b(missing|not in the bag|not there|left out|forgot|out of \d+|only \d+|never (came|arrived|received))\b",
+                re.I), _WRONG_ITEM_TERMS),
+    (re.compile(r"\b(late|delay\w*|waiting|still not (here|arrived)|taking (too )?long)\b", re.I),
+     "delivery promised arrival time delay credit"),
+    (re.compile(r"\b(rider|delivery (boy|guy|partner|person)|driver)\b.{0,40}\b(not|no)\b.{0,20}"
+                r"\b(answer\w*|respond\w*|reachable|pick\w*|call\w*)\b", re.I), "rider cannot be reached"),
+    (re.compile(r"\b(debited|deducted|money (got )?cut|amount cut|charged)\b", re.I), "money debited order not placed"),
+    (re.compile(r"\b(stale|spoil\w*|smell\w*|rotten|bad taste|cold food|undercooked|raw|hair)\b", re.I),
+     "food quality complaint"),
+    (re.compile(r"\b(cod|cash)\b", re.I), "cash on delivery"),
+    (re.compile(r"\b(coupon|coupons|promo|codes)\b", re.I), "promo code"),
+]
+
+
+_CANCEL = re.compile(r"\bcancel\w*\b", re.I)
+
+
+def expand_query(query: str) -> str:
+    """Fix common misspellings and append policy wording for the problems the rules recognise."""
+    fixed = re.sub(r"[A-Za-z']+", lambda m: _TYPOS.get(m.group(0).lower(), m.group(0)), query)
+    extra = list(dict.fromkeys(terms for pat, terms in _EXPANSIONS if pat.search(fixed)))
+    if _CANCEL.search(fixed):  # a cancelled order is never a wrong-item case; RF-02 / RF-03 decide it
+        extra = [t for t in extra if t != _WRONG_ITEM_TERMS] + ["order cancelled refund"]
+    return " ".join([fixed, *extra])
+
+
 def _doc_text(d: dict) -> str:
     return f"{d['doc_id']} {d['text']}"
 
@@ -126,7 +163,8 @@ class HybridRetriever:
         self.lexical, self.dense, self.k = lexical, dense, k
 
     def rank(self, query: str) -> list[tuple[str, float]]:
-        return rrf([[d for d, _ in self.lexical.rank(query)], [d for d, _ in self.dense.rank(query)]], self.k)
+        q = expand_query(query)
+        return rrf([[d for d, _ in self.lexical.rank(q)], [d for d, _ in self.dense.rank(q)]], self.k)
 
 
 class RerankHybridRetriever:

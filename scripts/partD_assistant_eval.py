@@ -17,7 +17,7 @@ from src.audit import md_table
 from src.backends import get_embedder, get_llm, load_dotenv, report_path, resolve
 from src.ollama import OllamaError
 from src.retrieval import (DenseRetriever, HybridRetriever, LexicalRetriever, RerankHybridRetriever, TOP_K,
-                           build_index, hit_at_k, mrr, rank_of)
+                           build_index, hit_at_k, mrr, rank_of, rrf)
 from src.security.redact import redact_text
 
 SEED = 42
@@ -134,6 +134,22 @@ for i, d in enumerate(dev_set, start=1):
                      "acceptable": out["doc_id"] in d["acceptable_doc_ids"], "compacted": out["compacted"]})
 dev_df = pd.DataFrame(dev_rows)
 dev_answered, dev_ok = int((~dev_df.refused).sum()), int(dev_df.acceptable.sum())
+
+
+# ---------------- Stage 2d: failure scenarios found in the live help bot (spec D v7) ----------------
+# A user-reported miss (wrong dish delivered, answered with ZPOL-RF-03 instead of ZPOL-RF-01) and similar messy
+# messages. "before" ranks the raw message with the same lexical + dense retrievers; "after" adds query expansion.
+scen_set = json.load(open("data/assist_failure_scenarios.json"))
+scen_rows = []
+for i, d in enumerate(scen_set, start=1):
+    raw = rrf([[x for x, _ in lex.rank(d["question"])], [x for x, _ in dense.rank(d["question"])]])
+    before = min(rank_of(raw, a) for a in d["acceptable_doc_ids"])
+    after = min(rank_of(hybrid.rank(d["question"]), a) for a in d["acceptable_doc_ids"])
+    out = assistant.answer(d["question"])
+    scen_rows.append({"#": i, "scenario": d["scenario"], "question": redact_text(d["question"])[:70],
+                      "acceptable": ", ".join(d["acceptable_doc_ids"]), "rank before": before, "rank after": after,
+                      "cited": out["doc_id"] or "-", "ok": out["doc_id"] in d["acceptable_doc_ids"]})
+scen_df = pd.DataFrame(scen_rows)
 
 
 def retry_summary(df: pd.DataFrame, ok_col: str, ok_word: str) -> str:
@@ -277,6 +293,21 @@ R = [f"# Part D: Support assistant ({BACKEND})", "",
      md_table(dev_df), "",
      f"Answered {dev_answered} of {len(dev_set)}; cited an acceptable document {dev_ok} of {len(dev_set)}.", "",
      retry_summary(dev_df, "acceptable", "an acceptable"), "",
+     "### Failure scenarios from the live help bot (spec D v7)", "",
+     "A user asked \"I have order biriyani and they deliver chines I request refund but it didn't added to my bank\" "
+     "and the bot answered from ZPOL-RF-03 (cancelling after cooking) instead of ZPOL-RF-01 (wrong or missing items). "
+     "Cause: retrieval, not the prompt. The message says \"refund\" and \"bank\" but never \"wrong\" or "
+     "\"missing\", so ZPOL-RF-01 ranked 17th of 18 and never reached the model. `data/assist_failure_scenarios.json` "
+     f"collects {len(scen_set)} messages of the same kind (swapped dish, missing item, typos, Hinglish, refund still "
+     "pending). The fix fixes common misspellings and adds the help centre's own words to the query when a rule "
+     "recognises the problem (`expand_query` in `src/retrieval.py`); a message about a cancelled order never gets the "
+     "wrong-item words. The rules were written from this file only, so its numbers are not a blind test; "
+     "the golden questions had been read earlier in the project, so the golden gain from expansion is not fully blind "
+     "either. Answers are also capped at 100 words.", "",
+     md_table(scen_df), "",
+     f"Acceptable document in the top {TOP_K}: {int((scen_df['rank before'] <= TOP_K).sum())} of {len(scen_df)} before, "
+     f"{int((scen_df['rank after'] <= TOP_K).sum())} of {len(scen_df)} after; cited an acceptable document "
+     f"{int(scen_df.ok.sum())} of {len(scen_df)}.", "",
      "## 4. Refusal threshold", "",
      f"Scope signal: top dense cosine score. `data/oos_questions.json` holds {len(oos)} out-of-scope questions. The "
      f"threshold maximises balanced accuracy on the calibration half (golden 1-8 + first {half_o} OOS) and is "
